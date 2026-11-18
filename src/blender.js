@@ -1,7 +1,9 @@
 // The blender: the player. Follows the mouse, gets bitten, picks up gems to level up.
 
 import { target, moveTargetWithKeyboard } from './input.js';
-import { WIDTH, HEIGHT } from './arena.js';
+import { WIDTH, HEIGHT, keepInArena } from './arena.js';
+import { juice } from './juice.js';
+import { EASE } from './ease.js';
 import { stats } from './upgrades.js';
 import { breakCombo } from './score.js';
 import { knockFruitsAway } from './fruits.js';
@@ -38,15 +40,35 @@ export function resetBlender() {
 export function updateBlender(dt) {
   moveTargetWithKeyboard(dt);
 
-  // stick straight to the target point
   const oldX = blender.x;
   const oldY = blender.y;
-  blender.x = target.x;
-  blender.y = target.y;
+  if (juice.ease) {
+    followTarget(dt);
+  } else {
+    // stick straight to the target point
+    blender.x = target.x;
+    blender.y = target.y;
+  }
   blender.vx = (blender.x - oldX) / dt;
   blender.vy = (blender.y - oldY) / dt;
 
   if (blender.invincible > 0) blender.invincible -= dt;
+}
+
+// Chase the target point: the farther away, the faster it runs, and it slows down when close.
+// distance × gain = speed at this moment, so no "slow down" code is needed; it eases onto the target by itself.
+function followTarget(dt) {
+  let vx = (target.x - blender.x) * EASE.follow;
+  let vy = (target.y - blender.y) * EASE.follow;
+  const speed = Math.hypot(vx, vy);
+  if (speed > EASE.maxSpeed) {
+    // when the cursor is flung far away, speed shouldn't be unlimited: scale it back to the cap
+    vx *= EASE.maxSpeed / speed;
+    vy *= EASE.maxSpeed / speed;
+  }
+  blender.x += vx * dt;
+  blender.y += vy * dt;
+  keepInArena(blender, blender.radius);
 }
 
 // source is who hurt you: a biting fruit, or the position of an explosion { x, y }

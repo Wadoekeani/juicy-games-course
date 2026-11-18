@@ -1,5 +1,13 @@
 // Easing: make things "speed up slowly and stop slowly", instead of jumping from A to B.
-// This file holds the easing functions. Each takes a progress t from 0 to 1 and returns the "apparent progress".
+// This file has two things: the tuning numbers for every effect in this lesson (EASE), and the easing functions.
+
+// -- Tuning: one value per line; (shipped: X) is the value in the shipped game --
+export const EASE = {
+  follow: 22, // gain for the blender chasing the cursor, each second it closes "distance × this number" (shipped: 22)
+  maxSpeed: 1700, // the blender's speed limit, units/second (shipped: 1700)
+};
+
+// -- Easing functions: take a progress t from 0 to 1 and return the "apparent progress" --
 
 // Fast at the start, slower and slower as it stops (decay): good for "fly in and stop"
 export function easeOutCubic(t) {
