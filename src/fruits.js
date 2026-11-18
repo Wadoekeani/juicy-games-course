@@ -325,6 +325,7 @@ function blowUp(cherry) {
 }
 
 function explode(x, y, radius, damage, friendly) {
+  emit('explode', x, y); // cherry explodes, with the explosion center: the visual effects listen for this (camera shake)
   for (const fruit of fruits) {
     if (fruit.dead || fruit.fallTime > 0) continue;
     const dx = fruit.x - x;

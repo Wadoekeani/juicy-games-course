@@ -116,6 +116,7 @@ function slam(boss) {
 // The boss is smashed (called by smashFruit, which has already handled score, XP and the kill event):
 // clear the field, drop a heart, one more level-up card pick, and go to the next wave after 3.2 seconds.
 export function bossDown(boss) {
+  emit('bossDown', boss); // the boss goes down, carries the boss itself: the visual effects listen for this (camera shake)
   waves.boss = null;
   waves.bossDown = true;
   waves.bossKills += 1;

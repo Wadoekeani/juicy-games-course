@@ -143,7 +143,7 @@ function hitFruit(ball, fruit, dt) {
     fruit.impact = damage * 0.6; // damage when it flies out and crashes into others
   }
 
-  const smashed = hurtFruit(fruit, damage, { cause: 'ball', critical, dirX: kx, dirY: ky });
+  const smashed = hurtFruit(fruit, damage, { cause: 'ball', critical, onFire, dirX: kx, dirY: ky });
 
   // The ball passes through but slows down a bit: the heavier the fruit, the more it slows; when on fire or when it smashes, it slows less
   const slowdown = clamp(0.04 * fruit.mass * (19 / ball.radius), 0, 0.3) * (onFire ? 0.7 : 1) * (smashed ? 0.6 : 1);
