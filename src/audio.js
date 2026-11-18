@@ -6,6 +6,7 @@
 
 import { on } from './events.js';
 import { juice } from './juice.js';
+import { score } from './score.js';
 import { clamp, lookRandom } from './util.js';
 import { engine, useAudio, tone } from './audio-synth.js';
 import * as cue from './audio-cues.js';
@@ -14,10 +15,16 @@ export { useAudio }; // the recording tool swaps the AudioContext and the clock 
 
 // -- Tuning: one value per line; (shipped: X) is the value in the shipped game --
 export const SOUND = {
-  pitch: [0.9, 1.12], // random pitch: each sound's pitch is multiplied by a random number in this range, so the same "pop" differs a little every time (shipped: .9-1.12)
+  pitch: [0.9, 1.12], // random pitch: the hit sound's pitch is multiplied by a random number in this range, so the same hit differs a little every time; smashes and pickups follow the combo scale (shipped: .9-1.12)
   hitFullDamage: 14, // at this much hit damage the hit sound plays at full volume; lower damage scales down (the tutorial edition uses damage directly, the shipped game uses strength)
   hitQuietest: 0.25, // even the lightest hit is at least this loud (fraction of full volume)
   bumpVolume: 0.35, // the hit sound for fruit bumping fruit is this fraction of the ball-hit volume (shipped: .35)
+  scale: [0, 2, 4, 7, 9], // pentatonic scale: semitones above the root (do re mi sol la of the major scale, it never sounds bad however you hit it)
+  octave: 12, // after a full round of five notes, go this many semitones higher (12 = one octave up; 0 = always back to the same note)
+  stepsMax: 15, // stop climbing at this step (shipped: 15), then loop within the top octave
+  popRoot: 330, // smash: frequency of the first note in Hz, E4 (shipped: 330)
+  pickRoot: 660, // gem pickup: frequency of the first note in Hz, E5 (shipped: 660)
+  pickWindow: 0.4, // gem pickup: if you pick up another within this many seconds, the note climbs one more step (shipped: .4)
   splatSize: 15, // fruit radius / this number = "size": the bigger the fruit, the longer the splat sound (strawberry 1, boss 5.5)
 };
 
@@ -36,6 +43,28 @@ export function playStart() {
   if (juice.sound && engine.context) tone('triangle', 700, 940, 0.07, 0.24);
 }
 
+// -- Combo scale (the focus of this lesson) --
+// How many Hz is note number step? Climb the pentatonic scale: do re mi sol la, then do re mi... one octave higher.
+// At stepsMax it loops within the top octave. Players can't help wanting to finish the scale, and that is the "sound version" of the combo.
+function scaleFreq(root, step) {
+  const length = SOUND.scale.length;
+  const top = SOUND.stepsMax;
+  const i = step < top ? step : top - length + (step % length);
+  const semitones = SOUND.scale[i % length] + SOUND.octave * Math.floor(i / length);
+  return root * 2 ** (semitones / 12);
+}
+
+// Gem pickup climbs the scale too: picking up in a row (each less than pickWindow seconds apart) gets higher every time, and stopping starts over from the bottom
+let pickStep = 0;
+let lastPickTime = -Infinity;
+
+function nextPickFreq() {
+  const now = engine.now();
+  pickStep = now - lastPickTime < SOUND.pickWindow ? pickStep + 1 : 0;
+  lastPickTime = now;
+  return scaleFreq(SOUND.pickRoot, pickStep);
+}
+
 // -- Listening for events --
 // First line of every handler: if the toggle is off, or useAudio hasn't been called, do nothing (don't even draw a random number).
 const ready = () => juice.sound && engine.context;
@@ -51,7 +80,7 @@ on('hit', (fruit, damage, info) => {
 
 on('kill', (fruit) => {
   if (!ready()) return;
-  cue.pop(660 * pitch());
+  cue.pop(scaleFreq(SOUND.popRoot, score.combo)); // kill is announced before scoring: score.combo is still the combo count from "before this one", so the first one is exactly 0
   cue.splat(fruit.radius / SOUND.splatSize);
 });
 
@@ -61,7 +90,7 @@ on('hurt', () => ready() && cue.hurt());
 on('death', () => ready() && cue.gameOver());
 on('pickup', (gem) => {
   if (!ready()) return;
-  if (gem.kind === 'xp') cue.pick(880 * pitch());
+  if (gem.kind === 'xp') cue.pick(nextPickFreq());
   else cue.heart();
 });
 on('levelUp', () => ready() && cue.level());
