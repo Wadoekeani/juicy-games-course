@@ -29,8 +29,9 @@ export const CAMERA = {
   hitTrauma: 0, // every ball hit: 0 means no shake (the shipped game has no such field; the over preset uses it to show "shake on every hit")
 
   // Fire hit: not a shake, a push in the direction of the hit, for a feeling of weight
-  fireKick: 2.5, // on every fire hit, push the screen this many units in the knockback direction (added in the tutorial edition)
-  kickMax: 5, // chained hits never push farther than this
+  fireKick: 2.5, // when a fire hit lands, push the screen this many units in the knockback direction (added in the tutorial edition)
+  kickCooldown: 0.6, // for this many seconds after a push, more hits don't push: on fire it can hit several times a second, and a push on every hit would turn into constant shaking
+  kickMax: 5, // chained pushes never go farther than this (they only stack when the cooldown is 0)
   kickDecay: 14, // how fast the pushed screen returns to center per second (higher returns faster)
 
   // Multi-smash: the camera zooms in a bit and springs back. It's a reward, not a warning, so it uses zoom, not shake
@@ -46,7 +47,7 @@ export const CAMERA = {
 };
 
 // The camera's current state. Drawing reads x, y and rotation from here, and so do the test tools
-export const camera = { trauma: 0, time: 0, zoom: 0, zoomV: 0, kickX: 0, kickY: 0, x: 0, y: 0, rotation: 0 };
+export const camera = { trauma: 0, time: 0, kickWait: 0, zoom: 0, zoomV: 0, kickX: 0, kickY: 0, x: 0, y: 0, rotation: 0 };
 
 // A multi-smash counts "within 0.3 seconds". That 0.3 seconds is game time (accumulated simulation steps), not real time:
 // this way, when hit stop or slow motion comes later, "how many fruit smashed in 0.3 seconds" keeps the same meaning
@@ -68,6 +69,7 @@ export function resetCamera() {
   recentKills.length = 0;
   camera.kickX = 0;
   camera.kickY = 0;
+  camera.kickWait = 0;
   camera.x = 0;
   camera.y = 0;
   camera.rotation = 0;
@@ -80,6 +82,8 @@ export function addTrauma(amount) {
 
 // Push once toward (dirX, dirY) (a unit vector). The push distance has a limit
 function kick(dirX, dirY) {
+  if (camera.kickWait > 0) return; // still on cooldown
+  camera.kickWait = CAMERA.kickCooldown;
   camera.kickX += dirX * CAMERA.fireKick;
   camera.kickY += dirY * CAMERA.fireKick;
   const length = Math.hypot(camera.kickX, camera.kickY);
@@ -101,6 +105,7 @@ export function updateCamera(elapsed) {
   const shake = camera.trauma * camera.trauma; // squared: small events barely move, only big ones shake hard
   const t = camera.time;
   // Stack a few sines with different frequencies as noise, no random numbers: x and y use different frequencies, so it doesn't only shake along a diagonal
+  camera.kickWait -= elapsed;
   const back = Math.exp(-CAMERA.kickDecay * elapsed); // the push decays back to center: fast at first, then easing in
   camera.kickX *= back;
   camera.kickY *= back;
