@@ -156,8 +156,8 @@ const LESSONS = [
   {
     lesson: 7, // sound: master volume
     params: MIX,
-    weak: { volume: 0.1 }, // so quiet you can barely hear it
-    over: { volume: 1.6 }, // every sound is loud (the limiter holds back the distortion, but it all ends up as one blob)
+    weak: { volume: 0.15 }, // so quiet you can barely hear it
+    over: { volume: 4 }, // every sound is loud (the limiter holds back the distortion, but it all ends up as one blob)
   },
 ];
 

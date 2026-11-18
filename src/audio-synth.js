@@ -9,11 +9,11 @@
 
 // -- Tuning: one value per line; (shipped: X) is the value in the shipped game --
 export const MIX = {
-  volume: 0.62, // master volume of all sounds (shipped: .62; the shipped game has a separate channel for music)
+  volume: 1.8, // master volume of all sounds (shipped: .62; measured: the tutorial edition has sound effects but no music, so at .62 the whole mix is only -23 LUFS, and the course videos target -16 LUFS, so it's turned up)
   master: 0.9, // the final master volume (shipped: .9)
-  compressor: { threshold: -15, knee: 12, ratio: 4, attack: 0.004, release: 0.14 }, // glues the volume together (same as shipped)
+  compressor: { threshold: -20, knee: 12, ratio: 4, attack: 0.004, release: 0.14 }, // glues the volume together, so quiet sounds get lifted too (shipped: threshold -15; changed to -20 to go with the higher volume)
   lanes: 32, // number of mixing "lanes" (see makeLanes). If more sound nodes play at once than twice the lane count, the recorded track can come out slightly different each time
-  limiter: { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.08 }, // a fast, very hard compressor used as a limiter: a pile of sounds won't distort (same as shipped)
+  limiter: { threshold: -6, knee: 0, ratio: 20, attack: 0.001, release: 0.08 }, // a fast, very hard compressor used as a limiter: a pile of sounds won't distort (shipped: -3; changed to -6 after raising the volume; a 20-second test clip peaked at -1.45 dBTP)
 };
 
 // which AudioContext we use and what time it is now. null until useAudio is called: every sound stays silent
