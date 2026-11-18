@@ -8,6 +8,7 @@ import { juice } from './juice.js';
 import { easeOutBack } from './ease.js';
 import { WIDTH, HEIGHT } from './arena.js';
 import { score } from './score.js';
+import { uiClock } from './ui-clock.js';
 import { BOSS_NAME } from './boss.js';
 import { BOSS_EVERY } from './waves.js';
 import { PAPER, CITRUS, BERRY, drawText } from './art.js';
@@ -32,6 +33,7 @@ export const CALLOUT = {
   saladMin: 12, // this many smashed or more calls "Fruit Salad" instead (syllabus: 12 fruit)
   saladText: 'Fruit Salad ×{n}',
   saladColor: '#3fd96b', // green: good news
+  multiGap: 3, // minimum seconds between new multi-smash callouts (simulation time); with lots of fruit a new streak starts soon after the last one ends, and calling out every one would be too noisy (added in the tutorial edition)
   freshAge: 0.5, // if another callout appeared less than this long ago, the multi-smash doesn't cover it yet (added in the tutorial edition, so two lines don't fight for the screen)
 };
 
@@ -53,6 +55,7 @@ let callout = null; // { text, color, age, multi }
 let banner = null; // { text, sub, color, age, life }
 let lastCombo = 0;
 let lastMulti = 0;
+let lastMultiAt = -Infinity; // simulation time in seconds of the last multi-smash callout
 
 export const callouts = {
   get callout() {
@@ -68,6 +71,7 @@ export function resetCallouts() {
   banner = null;
   lastCombo = 0;
   lastMulti = 0;
+  lastMultiAt = -Infinity;
   if (juice.ui) showBanner('Wave 1', '', CITRUS, BANNER.life); // show "Wave 1" once as soon as the run starts
 }
 
@@ -113,8 +117,9 @@ function watchMulti() {
   if (callout?.multi) {
     // a multi-smash line is already up (this streak, or a new one that started before the last line faded): same line, new number, pop again
     Object.assign(callout, { text, color, age: Math.min(callout.age, CALLOUT.popTime * 0.5) });
-  } else if (!callout || callout.age > CALLOUT.freshAge) {
+  } else if ((!callout || callout.age > CALLOUT.freshAge) && uiClock.sim - lastMultiAt >= CALLOUT.multiGap) {
     showCallout(text, color, true);
+    lastMultiAt = uiClock.sim;
   }
 }
 

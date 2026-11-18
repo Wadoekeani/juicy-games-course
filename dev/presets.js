@@ -5,6 +5,7 @@
 //   const { applyPreset } = await import('/dev/presets.js');
 //   applyPreset('over');        // apply over to every registered lesson
 //   applyPreset('weak', 2);     // apply only up to Lesson 2
+//   applyPreset('good'); applyPreset('over', 8, 8);  // good for the other lessons, over only for Lesson 8 (the third argument is "from which lesson")
 //
 // good isn't copied by hand: the moment this file loads, it takes a snapshot of the defaults in each src module, and good is that snapshot.
 // A hand-copied version always drifts away from src. So load it before touching any tuning (the long run and the recording tool both do this).
@@ -178,7 +179,7 @@ const LESSONS = [
     // weak: only calls out once at a 100 combo, small text, gone in a flash
     weak: { popTime: 0.02, life: 0.3, size: 18, milestones: [100], multiMin: 12, saladMin: 40 },
     // over: calls out at every combo step, two fruit count as a multi-smash, huge text that stays too long and keeps covering the center of the screen
-    over: { popTime: 0.5, life: 2.5, size: 110, milestones: Array.from({ length: 999 }, (_, i) => i + 1), lines: [[1, 'Juicy!'], [10, 'Juicy!'], [25, 'Sweet!'], [50, 'Puree Machine!'], [100, 'Fruit Destroyer!']], multiMin: 2, saladMin: 3, freshAge: 0 },
+    over: { popTime: 0.5, life: 2.5, size: 110, milestones: Array.from({ length: 999 }, (_, i) => i + 1), lines: [[1, 'Juicy!'], [10, 'Juicy!'], [25, 'Sweet!'], [50, 'Puree Machine!'], [100, 'Fruit Destroyer!']], multiMin: 2, saladMin: 3, multiGap: 0, freshAge: 0 },
   },
   {
     lesson: 8, // UI: banner
@@ -214,9 +215,9 @@ const LESSONS = [
 const GOOD = LESSONS.map((entry) => structuredClone(entry.params));
 
 // name is 'weak', 'good' or 'over'; upTo is the last lesson to apply
-export function applyPreset(name, upTo = Infinity) {
+export function applyPreset(name, upTo = Infinity, from = 0) {
   LESSONS.forEach((entry, i) => {
-    if (entry.lesson > upTo) return;
+    if (entry.lesson > upTo || entry.lesson < from) return;
     Object.assign(entry.params, structuredClone(GOOD[i]), structuredClone(entry[name] ?? {}));
   });
 }
