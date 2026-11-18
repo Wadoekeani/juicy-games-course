@@ -21,6 +21,7 @@ import { updateWobble } from './wobble.js';
 import { updateCherryPulse } from './cherry.js';
 import { camera, resetCamera, updateCamera, updateCameraClock, beginCamera, endCamera } from './camera.js';
 import { hitstop, resetHitstop, updateHitstop, updateHitFlash, drawScreenFlash, HITSTOP } from './hitstop.js';
+import { resetParticles, updateParticles, drawParticles, particles } from './particles.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -45,6 +46,7 @@ function startRun() {
   resetFlail();
   resetCamera();
   resetHitstop();
+  resetParticles();
   fruits.length = 0;
   gems.length = 0;
   state = 'playing';
@@ -61,6 +63,7 @@ function step(dt) {
   updateWobble(dt);
   updateCherryPulse(dt);
   updateGems(dt);
+  updateParticles(dt); // particles are things in the world: they use simulation time and hang in mid-air during hit stop
   updateScore(dt);
   updateCameraClock(dt); // the camera counts "how many smashed within 0.3 s", so it uses simulation time
 
@@ -161,6 +164,7 @@ function draw() {
     drawFlail(ctx);
     drawBlender(ctx);
   }
+  drawParticles(ctx);
   endCamera(ctx);
   drawHud(ctx);
   if (state === 'levelUp') drawLevelUp(ctx, choices);
@@ -185,6 +189,7 @@ window.game = {
   juice,
   camera,
   hitstop,
+  particles,
   get choices() {
     return choices;
   },
