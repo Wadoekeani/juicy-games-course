@@ -30,7 +30,10 @@ export function resetWaves() {
 
 export function updateWaves(dt) {
   waves.time += dt;
-  if (waves.time >= WAVE_LENGTH) nextWave();
+  if (waves.time >= WAVE_LENGTH) {
+    nextWave(); // On the frame the wave changes, only change the wave; the next frame starts spawning the new one
+    return;
+  }
 
   const w = waves.number;
   let rate = Math.min(1.5 + 0.5 * w, 10.5); // Spawns per second
@@ -54,7 +57,8 @@ export function updateWaves(dt) {
   if (w >= 3 && waves.eventsDone === 0 && waves.time > 8) {
     waves.eventsDone = 1;
     startEvent(w);
-  } else if (w >= 7 && waves.eventsDone === 1 && waves.time > 17) {
+  }
+  if (w >= 7 && waves.eventsDone === 1 && waves.time > 17) {
     waves.eventsDone = 2;
     startEvent(w);
   }

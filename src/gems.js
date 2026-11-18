@@ -10,7 +10,7 @@ const PICKUP_DISTANCE = 22; // the blender's center must be this close to the ge
 const MAX_ON_FLOOR = 240; // too many on the floor are counted as picked up right away, so the screen doesn't fill up
 
 export function dropGem(x, y, value, color) {
-  if (gems.length >= MAX_ON_FLOOR) {
+  if (gems.length > MAX_ON_FLOOR) {
     gainXp(value);
     return;
   }

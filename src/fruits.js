@@ -51,7 +51,7 @@ export function spawnFruit(typeName, x, y, wave, options = {}) {
     bumpCooldown: 0, // after being bumped by another fruit, how long before it can be bumped again
     sweepCooldown: 0, // after being swept by the chain, how long before it can be swept again
     flyTime: 0, // > 0 means it's being knocked flying
-    impact: 0, // damage dealt when it flies out and crashes into others
+    impact: 0, // damage dealt when it flies out and crashes into others (only meaningful while flyTime > 0, reset to 0 on landing)
     biteTime: 0, // > 0 means it's getting ready to bite
     fuse: 0, // the cherry's fuse, > 0 means it's ignited
     friendly: false, // a cherry you knocked out: its explosion doesn't hurt you
@@ -203,8 +203,9 @@ function tryToBite(fruit, dt) {
 function bumpFruits() {
   for (let i = 0; i < fruits.length; i++) {
     const a = fruits[i];
+    if (a.dead || a.fallTime > 0) continue;
     for (let j = i + 1; j < fruits.length; j++) {
-      if (a.dead || a.fallTime > 0) break;
+      if (a.dead) break; // a may get smashed in this loop (or explode), so no need to compare any more
       const b = fruits[j];
       if (b.dead || b.fallTime > 0) continue;
 
