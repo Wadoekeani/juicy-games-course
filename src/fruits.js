@@ -185,7 +185,7 @@ function tryToBite(fruit, dt) {
     if (fruit.biteTime <= 0) {
       fruit.biteTime = 0;
       fruit.grace = 0.7;
-      hurtBlender();
+      hurtBlender(fruit);
     }
   } else if (
     !fruit.type.bomb &&
@@ -318,7 +318,7 @@ function explode(x, y, radius, damage, friendly) {
     }
   }
   // A cherry you didn't knock out, exploding on you, costs health
-  if (!friendly && Math.hypot(blender.x - x, blender.y - y) < radius * 0.8 + blender.radius) hurtBlender();
+  if (!friendly && Math.hypot(blender.x - x, blender.y - y) < radius * 0.8 + blender.radius) hurtBlender({ x, y });
 }
 
 // "Shockwave" upgrade: a heavy hit while on fire shoves nearby fruit away and damages them

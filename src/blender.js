@@ -48,7 +48,8 @@ export function updateBlender(dt) {
   if (blender.invincible > 0) blender.invincible -= dt;
 }
 
-export function hurtBlender() {
+// source is who hurt you: a biting fruit, or the position of an explosion { x, y }
+export function hurtBlender(source) {
   if (blender.invincible > 0 || blender.dead) return;
   blender.hp -= 1;
   blender.invincible = INVINCIBLE_TIME;
