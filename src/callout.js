@@ -115,8 +115,8 @@ function watchMulti() {
   const text = (salad ? CALLOUT.saladText : CALLOUT.multiText).replace('{n}', n);
   const color = salad ? CALLOUT.saladColor : CALLOUT.multiColor;
   if (callout?.multi) {
-    // a multi-smash line is already up (this streak, or a new one that started before the last line faded): same line, new number, pop again
-    Object.assign(callout, { text, color, age: Math.min(callout.age, CALLOUT.popTime * 0.5) });
+    // a multi-smash line is already up (this streak, or a new one that started before the last line faded): same line, new number. Don't restart the timer, or the line would never disappear while fruit keep dying
+    Object.assign(callout, { text, color });
   } else if ((!callout || callout.age > CALLOUT.freshAge) && uiClock.sim - lastMultiAt >= CALLOUT.multiGap) {
     showCallout(text, color, true);
     lastMultiAt = uiClock.sim;
