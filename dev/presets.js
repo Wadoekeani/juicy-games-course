@@ -22,6 +22,8 @@ import { PARTICLES } from '../src/particles.js';
 import { STAINS } from '../src/stains.js';
 import { TRAIL } from '../src/trail.js';
 import { BLAST } from '../src/blast.js';
+import { SOUND } from '../src/audio.js';
+import { MIX } from '../src/audio-synth.js';
 
 // weak and over only list the values to change. If a lesson has several tuning objects, register one entry for each (same lesson).
 const LESSONS = [
@@ -142,6 +144,20 @@ const LESSONS = [
     params: BLAST,
     weak: { scorchRadius: 20, rings: [{ from: 14, to: 40, life: 0.15, width: 2, color: '#fff7ea' }] },
     over: { scorchRadius: 130, rings: [{ from: 14, to: 600, life: 0.9, width: 40, color: '#fff7ea' }, { from: 10, to: 400, life: 0.7, width: 24, color: '#ff9420' }] }, // rings fill the whole screen
+  },
+  {
+    lesson: 7, // sound: pitch, scale, whoosh, limits
+    params: SOUND,
+    // weak: every sound is exactly the same each time (no random pitch), smashes always play the same note (no scale), no whoosh
+    weak: { pitch: [1, 1], scale: [0], octave: 0, whooshVolume: 0 },
+    // over: no limits at all (the same sound plays every time, unlimited voices), so one swing at ten fruit piles up into mush; pitch jumps around, whoosh at max
+    over: { pitch: [0.6, 1.6], maxVoices: Infinity, gap: {}, whooshVolume: 0.6, whooshFrom: 0 },
+  },
+  {
+    lesson: 7, // sound: master volume
+    params: MIX,
+    weak: { volume: 0.1 }, // so quiet you can barely hear it
+    over: { volume: 1.6 }, // every sound is loud (the limiter holds back the distortion, but it all ends up as one blob)
   },
 ];
 

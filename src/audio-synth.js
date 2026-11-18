@@ -120,6 +120,7 @@ function makeWhoosh(context) {
 export function setWhoosh(volume, frequency) {
   if (!engine.whoosh) return;
   const at = engine.now();
+  engine.out.gain.setValueAtTime(MIX.volume, at); // also set the master volume every frame, so tuning (MIX.volume) is heard right away
   engine.whoosh.gain.gain.setTargetAtTime(volume, at, 0.05);
   engine.whoosh.filter.frequency.setTargetAtTime(frequency, at, 0.05);
 }
