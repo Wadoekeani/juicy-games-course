@@ -20,7 +20,7 @@ import { updateStretch } from './stretch.js';
 import { updateWobble } from './wobble.js';
 import { updateCherryPulse } from './cherry.js';
 import { camera, resetCamera, updateCamera, updateCameraClock, beginCamera, endCamera } from './camera.js';
-import { hitstop, resetHitstop, updateHitstop, updateHitFlash } from './hitstop.js';
+import { hitstop, resetHitstop, updateHitstop, updateHitFlash, drawScreenFlash, HITSTOP } from './hitstop.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -31,9 +31,10 @@ const MAX_STEPS_PER_FRAME = 8; // if the computer stalls for too long, give up c
 // Add ?seed=123 to the URL and the fruit in every run is exactly the same
 const seedParam = new URLSearchParams(location.search).get('seed');
 
-let state = 'title'; // 'title' | 'playing' | 'levelUp' | 'over'
+let state = 'title'; // 'title' | 'playing' | 'levelUp' | 'dying' | 'over'
 let choices = [];
 let result = null;
+let deathClock = 0; // seconds since the death sequence (dying) started
 
 function startRun() {
   if (seedParam !== null) setSeed(Number(seedParam));
@@ -98,7 +99,9 @@ function endRun() {
     newBest: score.points > best,
   };
   if (result.newBest) saveBest(score.points);
-  state = 'over';
+  // The result numbers are locked in at this moment. During dying the simulation doesn't run (the score can't change), it just lets the white flash finish before the results screen
+  state = juice.hitstop ? 'dying' : 'over';
+  deathClock = 0;
 }
 
 let accumulator = 0;
@@ -115,6 +118,9 @@ function frame(now) {
     updateLevelUpScreen(elapsed);
     const picked = pickCard(choices);
     if (picked) chooseUpgrade(picked);
+  } else if (state === 'dying') {
+    deathClock += elapsed;
+    if (deathClock >= HITSTOP.deathDelay) state = 'over';
   } else if (state === 'over' && gameOverWantsRestart()) startRun();
 
   if (state === 'playing' && takeKey() === 'KeyV') vacuumGems(); // Lesson 2 homework: press V to vacuum everything
@@ -159,6 +165,7 @@ function draw() {
   drawHud(ctx);
   if (state === 'levelUp') drawLevelUp(ctx, choices);
   if (state === 'over') drawGameOver(ctx, result);
+  drawScreenFlash(ctx); // topmost: flashes a color over the whole screen
 }
 
 requestAnimationFrame(frame);

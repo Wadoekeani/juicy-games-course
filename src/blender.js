@@ -12,6 +12,7 @@ import { TAU } from './util.js';
 import { emit } from './events.js';
 import { leanBlender, drawLiquid } from './stretch.js';
 import { blenderPupilOffset } from './face.js';
+import { HITSTOP, isBlinking } from './hitstop.js';
 
 export const blender = {};
 
@@ -83,7 +84,10 @@ export function hurtBlender(source) {
   blender.invincible = INVINCIBLE_TIME;
   breakCombo();
   knockFruitsAway(blender.x, blender.y); // the moment you're bitten, all the fruit around you get knocked away
-  if (blender.hp <= 0) blender.dead = true;
+  if (blender.hp <= 0) {
+    blender.dead = true;
+    emit('death'); // dead: the visual effects listen for this (white flash)
+  }
 }
 
 export function heal(amount) {
@@ -131,6 +135,7 @@ export function drawBlender(ctx) {
   ctx.fillStyle = 'rgba(42, 20, 56, 0.2)';
   ctx.fill();
 
+  if (isBlinking(blender)) ctx.globalAlpha = HITSTOP.invincibleAlpha; // invincibility blink: the ring under its feet is already drawn, keep it solid
   if (juice.squash) leanBlender(ctx); // the ring under its feet doesn't tilt; from here on the whole blender leans together
 
   ctx.lineWidth = 3;

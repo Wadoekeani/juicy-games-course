@@ -12,6 +12,7 @@
 import { fruits } from './fruits.js';
 import { on } from './events.js';
 import { juice } from './juice.js';
+import { WIDTH, HEIGHT } from './arena.js';
 import { clamp } from './util.js';
 
 // -- Tuning: one value per line; (shipped: X) is the value in the shipped game --
@@ -33,15 +34,35 @@ export const HITSTOP = {
   killStop: 0.04, // seconds of stop for a big kill (shipped: .04)
   explodeStop: 0.06, // cherry explosion (shipped: .06)
   bossSlamStop: 0.05, // boss slams down after a jump (shipped: .05)
+  bossDownStop: 0.18, // boss goes down (shipped: .18); the killing hit and the big-kill stop come first and start the cooldown, so this gets cut to 30%
+  bossDownSlow: 0.16, // slow motion scale after the boss goes down (shipped: .16)
+  bossDownSlowTime: 1.4, // seconds the slow motion is held, counted from the moment it starts, so the stop uses up the start of it; then it eases back (shipped: 1.4)
+  bossDownFlash: 0.8, // white flash strength when the boss goes down (shipped: .8)
+
+  // Getting bitten: hit stop + slow motion + red flash. Red is only for danger, and this is danger
+  hurtStop: 0.14, // seconds of stop when bitten, not affected by cooldown (shipped: .14)
+  hurtSlow: 0.3, // slow motion scale after getting bitten (shipped: .3)
+  hurtSlowTime: 0.4, // seconds the slow motion is held, counted from the bite, so the stop uses up the start of it; then it eases back (shipped: .4)
+  hurtFlash: 0.45, // red flash strength (shipped: .45)
+  invincibleBlink: 14, // the blender switches between solid and see-through this many times a second, so it blinks 7 times a second (shipped: 14 Hz)
+  invincibleAlpha: 0.4, // blender opacity while blinking (shipped: .4)
+
+  // Screen flash
+  flashDecay: 2.4, // how much the flash strength drops per second (shipped: 2.4)
+  flashMax: 0.8, // highest opacity it is drawn with (shipped: .8)
+
+  // Death: the score is locked in at the moment of death, so the simulation stops for this time, only the white flash plays, and then the results screen comes up
+  deathFlash: 0.6, // white flash strength on death (shipped: .6)
+  deathDelay: 0.9, // seconds after death before the results screen shows
 
   slowRecover: 9, // how fast the scale returns to 1 after slow motion ends (shipped: 9)
 };
 
-// Time state (everything counts down in real time). Test tools read it from here too
-export const hitstop = { freeze: 0, cooldown: 0, slow: 1, slowTarget: 1, slowHold: 0 };
+// Time and screen flash state (everything counts down in real time). Test tools read it from here too
+export const hitstop = { freeze: 0, cooldown: 0, slow: 1, slowTarget: 1, slowHold: 0, flash: 0, flashColor: '#fff' };
 
 export function resetHitstop() {
-  Object.assign(hitstop, { freeze: 0, cooldown: 0, slow: 1, slowTarget: 1, slowHold: 0 });
+  Object.assign(hitstop, { freeze: 0, cooldown: 0, slow: 1, slowTarget: 1, slowHold: 0, flash: 0 });
 }
 
 // Stop for the given number of seconds. During cooldown, stop only 30% as long; if already stopped, keep the longer one instead of adding
@@ -59,10 +80,17 @@ export function slowmo(scale, hold) {
   hitstop.slowHold = hold;
 }
 
+// Screen flash: take the stronger strength, switch to the newest color
+function flash(color, strength) {
+  hitstop.flash = Math.max(hitstop.flash, strength);
+  hitstop.flashColor = color;
+}
+
 // Called once per frame, elapsed is the real seconds passed. Returns "how many times the normal time the simulation advances this frame":
 // 0 to 1. If only the first half of the frame is stopped, the scale is 0.5, so a stop lasts exactly as long as it says and isn't rounded to whole frames
 export function updateHitstop(elapsed) {
   hitstop.cooldown -= elapsed;
+  hitstop.flash = Math.max(0, hitstop.flash - HITSTOP.flashDecay * elapsed);
   if (!juice.hitstop) return 1;
 
   const frozen = Math.min(hitstop.freeze, elapsed);
@@ -79,6 +107,20 @@ export function updateHitstop(elapsed) {
 export function updateHitFlash(dt) {
   if (!juice.hitstop) return;
   for (const fruit of fruits) fruit.flash = Math.max(0, fruit.flash - dt);
+}
+
+// Cover the whole screen with a color, drawn on top (it covers the HUD too)
+export function drawScreenFlash(ctx) {
+  if (!juice.hitstop || hitstop.flash <= 0) return;
+  ctx.globalAlpha = Math.min(HITSTOP.flashMax, hitstop.flash);
+  ctx.fillStyle = hitstop.flashColor;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.globalAlpha = 1;
+}
+
+// Whether to make the blender translucent while invincible: use the blender's own frame clock (it follows the simulation step), so the blinking freezes during hit stop too
+export function isBlinking(blender) {
+  return juice.hitstop && blender.invincible > 0 && Math.floor(blender.clock * HITSTOP.invincibleBlink) % 2 === 0;
 }
 
 // -- Listening for events --
@@ -103,4 +145,25 @@ on('explode', () => {
 
 on('bossSlam', () => {
   if (juice.hitstop) stop(HITSTOP.bossSlamStop);
+});
+
+on('bossDown', () => {
+  if (!juice.hitstop) return;
+  stop(HITSTOP.bossDownStop);
+  slowmo(HITSTOP.bossDownSlow, HITSTOP.bossDownSlowTime);
+  flash('#fff7ea', HITSTOP.bossDownFlash);
+});
+
+// Getting bitten: must be noticed right away. Clear the cooldown first, so this stop is always the full length
+on('hurt', () => {
+  if (!juice.hitstop) return;
+  hitstop.cooldown = 0;
+  stop(HITSTOP.hurtStop);
+  slowmo(HITSTOP.hurtSlow, HITSTOP.hurtSlowTime);
+  flash('#ff3d5e', HITSTOP.hurtFlash);
+});
+
+// Death: the shipped game also has slow motion and the tutorial edition doesn't, because the score is locked at the moment of death and the simulation can't run anymore (see dying in main.js)
+on('death', () => {
+  if (juice.hitstop) flash('#fff', HITSTOP.deathFlash);
 });
