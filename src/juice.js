@@ -8,4 +8,5 @@ export const juice = {
   camera: true, // Lesson 4 screen shake and camera
   hitstop: true, // Lesson 5 hit stop and white flash
   particles: true, // Lesson 6 particles and trails
+  sound: true, // Lesson 7 sound
 };

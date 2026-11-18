@@ -25,6 +25,7 @@ import { updateTrail, drawTrail } from './trail.js';
 import { resetBlast, updateBlast, drawBlast } from './blast.js';
 import { resetStains, drawStains } from './stains.js';
 import { resetParticles, updateParticles, drawParticles, particles } from './particles.js';
+import { startAudio, playStart } from './audio.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -123,7 +124,11 @@ function frame(now) {
   updateCamera(elapsed); // screen layer: it uses real time and keeps draining even while the game is paused (level-up card pick)
   const timeScale = updateHitstop(elapsed); // hit stop 0, slow motion 0.3, normal 1: only the time fed to the simulation gets multiplied by it
 
-  if (state === 'title' && titleWantsStart()) startRun();
+  if (state === 'title' && titleWantsStart()) {
+    startAudio(); // the browser only allows sound after the user clicks: we turn it on right at this "Start" click
+    playStart();
+    startRun();
+  }
   else if (state === 'levelUp') {
     updateLevelUpScreen(elapsed);
     const picked = pickCard(choices);
