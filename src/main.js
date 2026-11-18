@@ -19,7 +19,7 @@ import { updateSquash } from './squash.js';
 import { updateStretch } from './stretch.js';
 import { updateWobble } from './wobble.js';
 import { updateCherryPulse } from './cherry.js';
-import { camera, resetCamera, updateCamera, beginCamera, endCamera } from './camera.js';
+import { camera, resetCamera, updateCamera, updateCameraClock, beginCamera, endCamera } from './camera.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -58,6 +58,7 @@ function step(dt) {
   updateCherryPulse(dt);
   updateGems(dt);
   updateScore(dt);
+  updateCameraClock(dt); // the camera counts "how many smashed within 0.3 s", so it uses simulation time
 
   if (blender.dead) {
     endRun();

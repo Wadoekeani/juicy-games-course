@@ -32,14 +32,40 @@ export const CAMERA = {
   fireKick: 2.5, // on every fire hit, push the screen this many units in the knockback direction (added in the tutorial edition)
   kickMax: 5, // chained hits never push farther than this
   kickDecay: 14, // how fast the pushed screen returns to center per second (higher returns faster)
+
+  // Multi-smash: the camera zooms in a bit and springs back. It's a reward, not a warning, so it uses zoom, not shake
+  multiCount: 4, // how many fruit smashed in a short time count as a multi-smash
+  multiWindow: 0.3, // how long "a short time" is in seconds (counted in simulation time)
+  zoomKick: 1, // the starting speed given to the zoom spring on a multi-smash, peak scale about 1.025. The shipped game uses .25 (scale about 1.007, almost invisible; it's in the weak preset). The course needs to show it, so the default is larger
+  bossDownZoomKick: 0.9, // the zoom on boss down is even stronger (shipped: .9)
+  zoomStiffness: 180, // spring stiffness: the farther the zoom is from 0, the harder it pulls back (shipped: 180)
+  zoomDamping: 14, // spring damping: too small and it bounces forever (shipped: 14)
+  zoomMin: -0.05, // lower limit of the zoom amount, negative means zoom out (shipped: -.05)
+  zoomMax: 0.08, // upper limit of the zoom amount (shipped: .08)
+  zoomGain: 0.8, // turns the zoom amount into a screen scale: scale = 1 + zoom amount × this number (shipped: .8)
 };
 
 // The camera's current state. Drawing reads x, y and rotation from here, and so do the test tools
-export const camera = { trauma: 0, time: 0, kickX: 0, kickY: 0, x: 0, y: 0, rotation: 0 };
+export const camera = { trauma: 0, time: 0, zoom: 0, zoomV: 0, kickX: 0, kickY: 0, x: 0, y: 0, rotation: 0 };
+
+// A multi-smash counts "within 0.3 seconds". That 0.3 seconds is game time (accumulated simulation steps), not real time:
+// this way, when hit stop or slow motion comes later, "how many fruit smashed in 0.3 seconds" keeps the same meaning
+let simTime = 0;
+const recentKills = []; // times of the most recent smashes
+let nextZoomTime = 0; // after a zoom, no more zooms until this time (when the boss goes down the whole field bursts at once, and we can't zoom ten times)
+
+export function updateCameraClock(dt) {
+  simTime += dt;
+}
 
 // Reset when a run starts, so aftershocks from the last run don't carry over
 export function resetCamera() {
   camera.trauma = 0;
+  camera.zoom = 0;
+  camera.zoomV = 0;
+  simTime = 0;
+  nextZoomTime = 0;
+  recentKills.length = 0;
   camera.kickX = 0;
   camera.kickY = 0;
   camera.x = 0;
@@ -68,6 +94,10 @@ export function updateCamera(elapsed) {
   camera.time += elapsed; // our own time axis, we don't read the system clock
   camera.trauma = Math.max(0, camera.trauma - CAMERA.decay * elapsed);
 
+  // Zoom: a spring. A kick (zoomV) sends it out and it springs back to 0
+  camera.zoomV += (-CAMERA.zoomStiffness * camera.zoom - CAMERA.zoomDamping * camera.zoomV) * elapsed;
+  camera.zoom = clamp(camera.zoom + camera.zoomV * elapsed, CAMERA.zoomMin, CAMERA.zoomMax);
+
   const shake = camera.trauma * camera.trauma; // squared: small events barely move, only big ones shake hard
   const t = camera.time;
   // Stack a few sines with different frequencies as noise, no random numbers: x and y use different frequencies, so it doesn't only shake along a diagonal
@@ -85,6 +115,8 @@ export function beginCamera(ctx) {
   if (!juice.camera) return;
   ctx.translate(WIDTH / 2 + camera.x, HEIGHT / 2 + camera.y);
   ctx.rotate(camera.rotation);
+  const scale = 1 + camera.zoom * CAMERA.zoomGain;
+  ctx.scale(scale, scale);
   ctx.translate(-WIDTH / 2, -HEIGHT / 2);
 }
 
@@ -102,9 +134,16 @@ on('hit', (fruit, damage, info) => {
   if (info.onFire) kick(info.dirX, info.dirY);
 });
 
-// Smash a fruit: no shake by default (smashTrauma is 0)
+// Smash a fruit: no shake by default (smashTrauma is 0). But we record the time to see if it's a multi-smash
 on('kill', () => {
-  if (juice.camera) addTrauma(CAMERA.smashTrauma);
+  if (!juice.camera) return;
+  addTrauma(CAMERA.smashTrauma);
+  recentKills.push(simTime);
+  while (simTime - recentKills[0] > CAMERA.multiWindow) recentKills.shift(); // older than 0.3 seconds doesn't count
+  if (recentKills.length >= CAMERA.multiCount && simTime >= nextZoomTime) {
+    camera.zoomV += CAMERA.zoomKick;
+    nextZoomTime = simTime + CAMERA.multiWindow;
+  }
 });
 
 on('explode', () => {
@@ -120,5 +159,7 @@ on('bossSlam', () => {
 });
 
 on('bossDown', () => {
-  if (juice.camera) addTrauma(CAMERA.bossDown);
+  if (!juice.camera) return;
+  addTrauma(CAMERA.bossDown);
+  camera.zoomV += CAMERA.bossDownZoomKick;
 });
