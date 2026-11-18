@@ -1,5 +1,6 @@
 // UI: XP bar, level, health, score, wave number, combo.
-// Numbers always show the current value directly, with no animation at all.
+// The dry version: numbers always show the current value directly, with no animation at all.
+// UI version (juice.ui): the score rolls, numbers bump, the XP bar eases and glows, hearts break. This file only "draws"; how much to move is all decided by hud-fx.js.
 
 import { blender } from './blender.js';
 import { score } from './score.js';
@@ -9,6 +10,7 @@ import { BOSS_NAME } from './boss.js';
 import { INK, PAPER, BERRY, CITRUS, FONT, drawText, heartPath, starPath } from './art.js';
 import { WIDTH } from './arena.js';
 import { TAU } from './util.js';
+import { HUDFX, shownScore, bumpOf, comboWobble, comboRainbow, xpView, drawXpGlow, drawBadgeRing, isBreaking, drawBrokenHeart } from './hud-fx.js';
 
 const U = 1.125; // base unit of the UI
 const LEFT = 12 * U;
@@ -20,7 +22,7 @@ const SCORE_Y = TOP + 53 * U;
 export function drawHud(ctx) {
   drawXpBar(ctx);
   drawHearts(ctx);
-  drawText(ctx, String(score.points), CENTER, SCORE_Y, 36 * U, PAPER);
+  drawText(ctx, String(shownScore()), CENTER, SCORE_Y, 36 * U * (1 + bumpOf('score') * HUDFX.scoreBump), PAPER);
   drawText(ctx, `Wave ${waves.number}`, CENTER, SCORE_Y + 30 * U, 15 * U, CITRUS);
   if (waves.number % 5 !== 0) drawWaveProgress(ctx); // boss waves have no timer
   if (waves.boss) drawBossBar(ctx);
@@ -28,14 +30,19 @@ export function drawHud(ctx) {
 }
 
 function drawXpBar(ctx) {
+  const xp = xpView(); // with juice.ui off this is "the current value, no animation"
   const y = TOP + 22 * U;
   const height = 22 * U;
   const iconSize = 40 * U;
   const x = LEFT + 42 * U;
   const width = RIGHT - iconSize - 6 * U - x;
   const top = y - height / 2;
-  const progress = blender.xp / blender.xpNeeded;
+  const progress = xp.progress;
 
+  ctx.save();
+  ctx.translate(0, y);
+  ctx.scale(1, xp.barScale); // the whole bar swells a bit when picking up gems or past 80%
+  ctx.translate(0, -y);
   ctx.beginPath();
   ctx.roundRect(x, top, width, height, height / 2);
   ctx.fillStyle = 'rgba(42, 20, 56, 0.85)';
@@ -59,10 +66,13 @@ function drawXpBar(ctx) {
   ctx.lineWidth = 4;
   ctx.strokeStyle = INK;
   ctx.stroke();
+  drawXpGlow(ctx, { x, top, width, height }, xp);
+  ctx.restore();
   drawText(ctx, `${Math.floor(blender.xp)}/${blender.xpNeeded}`, x + width / 2, y + U, height * 0.64, PAPER, 'center', width * 0.8);
 
-  drawCardsIcon(ctx, x + width + 6 * U + iconSize / 2, y, iconSize / 30);
-  drawLevelBadge(ctx, LEFT + 22 * U, y, 22 * U);
+  drawCardsIcon(ctx, x + width + 6 * U + iconSize / 2, y, (iconSize / 30) * xp.iconScale);
+  drawLevelBadge(ctx, LEFT + 22 * U, y, 22 * U * xp.badgeScale);
+  drawBadgeRing(ctx, LEFT + 22 * U, y, 22 * U, xp);
 }
 
 // The three small cards at the end of the XP bar: a reminder that "when it's full you can draw a card"
@@ -114,10 +124,11 @@ function drawLevelBadge(ctx, x, y, radius) {
 
 function drawHearts(ctx) {
   const y = TOP + 58 * U;
-  const size = 11 * U;
   for (let i = 0; i < stats.maxHp; i++) {
     const x = LEFT + 14 * U + i * 28 * U;
     const full = i < blender.hp;
+    const jump = full && i === blender.hp - 1 ? 1 + bumpOf('heart') * HUDFX.heartBump : 1; // the last heart bumps when hurt or healed
+    const size = 11 * U * jump;
     ctx.beginPath();
     heartPath(ctx, x, y, size);
     ctx.fillStyle = full ? BERRY : 'rgba(42, 20, 56, 0.35)';
@@ -131,6 +142,7 @@ function drawHearts(ctx) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
       ctx.fill();
     }
+    if (isBreaking(i)) drawBrokenHeart(ctx, x, y, 11 * U); // the heart that just broke: two halves fly apart
   }
 }
 
@@ -176,13 +188,17 @@ function drawBossBar(ctx) {
 function drawCombo(ctx) {
   const combo = score.combo;
   const y = SCORE_Y + (waves.boss ? 140 : 80) * U; // when there is a boss bar, move down to make room
-  const size = (26 + Math.min(combo, 120) * 0.2) * U;
+  const size = (26 + Math.min(combo, 120) * 0.2) * U * (1 + bumpOf('combo') * HUDFX.comboBump); // bump on every smash
   let color = PAPER;
   if (combo >= 25) color = CITRUS;
   if (combo >= 50) color = '#ff9420';
-  if (combo >= 100) color = BERRY;
+  if (combo >= 100) color = comboRainbow(BERRY); // UI version: rainbow color at 100+ combo (avoiding red)
 
-  drawText(ctx, `×${combo}`, CENTER, y, size, color);
+  ctx.save();
+  ctx.translate(CENTER, y);
+  ctx.rotate(comboWobble()); // the higher the combo, the stronger the wobble
+  drawText(ctx, `×${combo}`, 0, 0, size, color);
+  ctx.restore();
   drawText(ctx, 'Combo', CENTER, y + size * 0.62 + 4 * U, 12 * U, PAPER);
 
   // How long until the combo breaks

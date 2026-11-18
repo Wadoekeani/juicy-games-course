@@ -6,12 +6,14 @@ import { juice } from './juice.js';
 import { resetUiClock, tickUiClock } from './ui-clock.js';
 import { damageTexts, resetDamageTexts, updateDamageTexts, drawDamageTexts } from './damage-text.js';
 import { callouts, resetCallouts, watchScore, updateCallouts, drawCallouts } from './callout.js';
+import { resetHudFx, updateHudFx } from './hud-fx.js';
 
 // Start of a run: reset everything to zero
 export function resetUi() {
   resetUiClock();
   resetDamageTexts();
   resetCallouts();
+  resetHudFx();
 }
 
 // Every simulation step (dt seconds really passed in the game)
@@ -24,6 +26,7 @@ export function stepUi(dt) {
 export function updateUi(elapsed) {
   updateDamageTexts(elapsed);
   updateCallouts(elapsed);
+  updateHudFx(elapsed);
 }
 
 // UI in the world (shakes with the camera): drawn on top of the particles
