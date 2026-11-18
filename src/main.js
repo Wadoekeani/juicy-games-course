@@ -1,0 +1,159 @@
+// Game loop: every frame updates first, then draws.
+//
+// Updates use a "fixed step": whether the screen is 60 Hz or 144 Hz, physics always runs 120 steps per second.
+// That way the flail feels the same on every computer.
+
+import { ctx, beginFrame } from './screen.js';
+import { clearInput, target } from './input.js';
+import { setSeed } from './util.js';
+import { drawArena } from './arena.js';
+import { blender, resetBlender, updateBlender, drawBlender, heal } from './blender.js';
+import { balls, resetFlail, syncBalls, updateFlail, drawFlail } from './flail.js';
+import { fruits, updateFruits, drawFruits } from './fruits.js';
+import { gems, updateGems, drawGems } from './gems.js';
+import { waves, resetWaves, updateWaves } from './waves.js';
+import { score, resetScore, updateScore, loadBest, saveBest } from './score.js';
+import { resetUpgrades, rollChoices, applyUpgrade } from './upgrades.js';
+import { drawHud } from './hud.js';
+import { drawTitle, titleWantsStart, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
+
+const STEP = 1 / 120;
+const MAX_STEPS_PER_FRAME = 8; // if the computer stalls for too long, give up catching up, otherwise it falls further and further behind
+
+// Add ?seed=123 to the URL and the fruit in every run is exactly the same
+const seedParam = new URLSearchParams(location.search).get('seed');
+
+let state = 'title'; // 'title' | 'playing' | 'levelUp' | 'over'
+let choices = [];
+let result = null;
+
+function startRun() {
+  if (seedParam !== null) setSeed(Number(seedParam));
+  resetUpgrades();
+  resetScore();
+  resetWaves();
+  resetBlender();
+  resetFlail();
+  fruits.length = 0;
+  gems.length = 0;
+  state = 'playing';
+}
+
+function step(dt) {
+  updateBlender(dt);
+  updateFlail(dt);
+  updateWaves(dt);
+  updateFruits(dt);
+  updateGems(dt);
+  updateScore(dt);
+
+  if (blender.dead) {
+    endRun();
+  } else if (blender.pendingLevelUps > 0) {
+    openLevelUp();
+  }
+}
+
+function openLevelUp() {
+  blender.pendingLevelUps -= 1;
+  choices = rollChoices();
+  if (choices.length === 0) {
+    heal(1); // all six cards are maxed out, so a level up heals one heart instead
+    return;
+  }
+  state = 'levelUp';
+}
+
+function chooseUpgrade(upgrade) {
+  applyUpgrade(upgrade);
+  syncBalls();
+  blender.invincible = Math.max(blender.invincible, 0.7);
+  state = 'playing';
+}
+
+function endRun() {
+  const best = loadBest();
+  result = {
+    points: score.points,
+    wave: waves.number,
+    smashed: score.smashed,
+    bestCombo: score.bestCombo,
+    newBest: score.points > best,
+  };
+  if (result.newBest) saveBest(score.points);
+  state = 'over';
+}
+
+let accumulator = 0;
+let lastTime = performance.now();
+
+function frame(now) {
+  const elapsed = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+  lastTime = now;
+
+  if (state === 'title' && titleWantsStart()) startRun();
+  else if (state === 'levelUp') {
+    const picked = pickCard(choices);
+    if (picked) chooseUpgrade(picked);
+  } else if (state === 'over' && gameOverWantsRestart()) startRun();
+
+  if (state === 'playing') {
+    accumulator += elapsed;
+    let steps = 0;
+    while (accumulator >= STEP && state === 'playing') {
+      step(STEP);
+      accumulator -= STEP;
+      steps += 1;
+      if (steps >= MAX_STEPS_PER_FRAME) {
+        accumulator = 0;
+        break;
+      }
+    }
+  } else {
+    accumulator = 0;
+  }
+
+  draw();
+  clearInput();
+  requestAnimationFrame(frame);
+}
+
+function draw() {
+  beginFrame();
+  drawArena(ctx);
+  if (state === 'title') {
+    drawTitle(ctx);
+    return;
+  }
+  drawGems(ctx);
+  drawFruits(ctx);
+  if (state !== 'over') {
+    drawFlail(ctx);
+    drawBlender(ctx);
+  }
+  drawHud(ctx);
+  if (state === 'levelUp') drawLevelUp(ctx, choices);
+  if (state === 'over') drawGameOver(ctx, result);
+}
+
+requestAnimationFrame(frame);
+
+// A back door for test and recording tools: from the browser console you can see the whole game state
+window.game = {
+  get state() {
+    return state;
+  },
+  blender,
+  target,
+  balls,
+  fruits,
+  gems,
+  waves,
+  score,
+  get choices() {
+    return choices;
+  },
+  startRun,
+  step,
+  chooseUpgrade,
+};

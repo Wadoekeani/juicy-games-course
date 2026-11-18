@@ -1,0 +1,173 @@
+// How fruit are drawn. The body is drawn once into a texture and stored, the face is drawn separately every frame.
+
+import { INK, LEAF, makeSprite, drawSprite, roundBody, circlePath, starPath, inked, gloss, outlineWidth } from './art.js';
+import { TAU } from './util.js';
+
+function strawberry(ctx, r) {
+  const body = () => {
+    ctx.moveTo(0, 1.12 * r);
+    ctx.bezierCurveTo(-1.3 * r, 0.25 * r, -1.2 * r, -0.98 * r, 0, -0.74 * r);
+    ctx.bezierCurveTo(1.2 * r, -0.98 * r, 1.3 * r, 0.25 * r, 0, 1.12 * r);
+    ctx.closePath();
+  };
+  const seeds = () => {
+    ctx.fillStyle = '#ffe27a';
+    const spots = [[-0.48, -0.2], [0.42, -0.26], [0, 0.08], [-0.36, 0.36], [0.38, 0.3], [0, 0.64], [-0.04, -0.44]];
+    for (const [sx, sy] of spots) {
+      ctx.beginPath();
+      ctx.ellipse(sx * r, sy * r, 0.07 * r, 0.11 * r, 0, 0, TAU);
+      ctx.fill();
+    }
+  };
+  roundBody(ctx, r, body, '#ff3d5e', seeds);
+  ctx.beginPath();
+  starPath(ctx, 0, -0.8 * r, 5, 0.66 * r, 0.24 * r, -Math.PI / 2, 0.62); // leaf crown
+  inked(ctx, LEAF, outlineWidth(r) * 0.8);
+  gloss(ctx, -0.45 * r, -0.34 * r, 0.2 * r, 0.11 * r);
+}
+
+function blueberry(ctx, r) {
+  roundBody(ctx, r, () => circlePath(ctx, r), '#4f6dff');
+  ctx.beginPath();
+  starPath(ctx, 0, -0.42 * r, 5, 0.42 * r, 0.2 * r, -Math.PI / 2); // calyx on top
+  ctx.fillStyle = '#232b85';
+  ctx.fill();
+  gloss(ctx, -0.42 * r, -0.2 * r, 0.22 * r, 0.12 * r);
+}
+
+function apple(ctx, r) {
+  // Draw the stem and leaves first, the fruit body covers their roots
+  ctx.beginPath();
+  ctx.moveTo(0, -0.6 * r);
+  ctx.quadraticCurveTo(0.02 * r, -0.95 * r, 0.18 * r, -1.2 * r);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.3 * r;
+  ctx.stroke();
+  ctx.strokeStyle = '#8a5a2b';
+  ctx.lineWidth = 0.14 * r;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0.5 * r, -1.02 * r, 0.36 * r, 0.17 * r, -0.5, 0, TAU);
+  inked(ctx, LEAF, outlineWidth(r) * 0.8);
+
+  const body = () => {
+    ctx.moveTo(0, -0.62 * r);
+    ctx.bezierCurveTo(-0.55 * r, -1.14 * r, -1.28 * r, -0.6 * r, -1.06 * r, 0.12 * r);
+    ctx.bezierCurveTo(-0.9 * r, 0.88 * r, -0.3 * r, 1.14 * r, 0, 0.9 * r);
+    ctx.bezierCurveTo(0.3 * r, 1.14 * r, 0.9 * r, 0.88 * r, 1.06 * r, 0.12 * r);
+    ctx.bezierCurveTo(1.28 * r, -0.6 * r, 0.55 * r, -1.14 * r, 0, -0.62 * r);
+    ctx.closePath();
+  };
+  roundBody(ctx, r, body, '#8be04a');
+  gloss(ctx, -0.5 * r, -0.36 * r, 0.22 * r, 0.12 * r);
+}
+
+function cherry(ctx, r) {
+  ctx.beginPath();
+  ctx.moveTo(-0.5 * r, 0.1 * r);
+  ctx.quadraticCurveTo(-0.3 * r, -0.8 * r, 0.15 * r, -1.15 * r);
+  ctx.moveTo(0.52 * r, 0.2 * r);
+  ctx.quadraticCurveTo(0.5 * r, -0.6 * r, 0.15 * r, -1.15 * r);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.3 * r;
+  ctx.stroke();
+  ctx.strokeStyle = LEAF;
+  ctx.lineWidth = 0.13 * r;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0.55 * r, -1.1 * r, 0.38 * r, 0.17 * r, 0.3, 0, TAU);
+  inked(ctx, LEAF, outlineWidth(r) * 0.8);
+
+  for (const [cx, cy] of [[-0.52, 0.36], [0.5, 0.46]]) {
+    ctx.save();
+    ctx.translate(cx * r, cy * r);
+    const small = 0.62 * r;
+    roundBody(ctx, small, () => circlePath(ctx, small), '#e8173f');
+    gloss(ctx, -0.24 * r, -0.24 * r, 0.15 * r, 0.08 * r);
+    ctx.restore();
+  }
+}
+
+// For each kind of fruit: how it's drawn, how big its texture is (in radii), where the eyes are
+const LOOKS = {
+  strawberry: { draw: strawberry, width: 2.9, height: 3, eyes: [0.34, -0.05] },
+  blueberry: { draw: blueberry, width: 2.8, height: 2.8, eyes: [0.34, -0.05] },
+  apple: { draw: apple, width: 2.9, height: 3.1, eyes: [0.34, -0.05] },
+  cherry: { draw: cherry, width: 3, height: 3.1, eyes: [0.5, 0.42] },
+};
+
+const sprites = {};
+
+function spriteFor(type) {
+  if (!sprites[type.name]) {
+    const look = LOOKS[type.name];
+    const r = type.radius;
+    sprites[type.name] = makeSprite(look.width * r, look.height * r, (ctx) => look.draw(ctx, r));
+  }
+  return sprites[type.name];
+}
+
+export function drawFruitShadow(ctx, fruit) {
+  const rx = 0.92 * fruit.radius;
+  ctx.beginPath();
+  ctx.ellipse(fruit.x, fruit.y + 0.8 * fruit.radius, rx, rx * 0.36, 0, 0, TAU);
+  ctx.fillStyle = 'rgba(42, 20, 56, 0.17)';
+  ctx.fill();
+}
+
+export function drawFruit(ctx, fruit) {
+  drawSprite(ctx, spriteFor(fruit.type), fruit.x, fruit.y);
+  drawFace(ctx, fruit);
+}
+
+// Two eyes and a pair of angry brows. Small fruit only get two black dots.
+function drawFace(ctx, fruit) {
+  const r = fruit.radius;
+  const [ex, ey] = LOOKS[fruit.type.name].eyes;
+  const eyeX = r * ex;
+  const eyeY = r * ey;
+  ctx.save();
+  ctx.translate(fruit.x, fruit.y);
+
+  if (r < 12) {
+    ctx.beginPath();
+    ctx.arc(-eyeX, eyeY, r * 0.17, 0, TAU);
+    ctx.moveTo(eyeX + r * 0.17, eyeY);
+    ctx.arc(eyeX, eyeY, r * 0.17, 0, TAU);
+    ctx.fillStyle = INK;
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  const eyeRadius = Math.max(2.2, r * 0.2);
+  ctx.beginPath();
+  ctx.arc(-eyeX, eyeY, eyeRadius, 0, TAU);
+  ctx.moveTo(eyeX + eyeRadius, eyeY);
+  ctx.arc(eyeX, eyeY, eyeRadius, 0, TAU);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.3, r * 0.07);
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+
+  // Pupils: the dry version stays in the exact middle
+  const pupil = eyeRadius * 0.52;
+  ctx.beginPath();
+  ctx.arc(-eyeX, eyeY, pupil, 0, TAU);
+  ctx.moveTo(eyeX + pupil, eyeY);
+  ctx.arc(eyeX, eyeY, pupil, 0, TAU);
+  ctx.fillStyle = INK;
+  ctx.fill();
+
+  // Angry brows: the end toward the middle is lower
+  ctx.beginPath();
+  ctx.moveTo(-eyeX - 1.1 * eyeRadius, eyeY - 1.55 * eyeRadius);
+  ctx.lineTo(-eyeX + 0.9 * eyeRadius, eyeY - 0.8 * eyeRadius);
+  ctx.moveTo(eyeX + 1.1 * eyeRadius, eyeY - 1.55 * eyeRadius);
+  ctx.lineTo(eyeX - 0.9 * eyeRadius, eyeY - 0.8 * eyeRadius);
+  ctx.lineWidth = Math.max(1.8, r * 0.11);
+  ctx.stroke();
+
+  ctx.restore();
+}
