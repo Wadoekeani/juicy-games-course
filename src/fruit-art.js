@@ -2,6 +2,7 @@
 
 import { INK, LEAF, BERRY, makeSprite, drawSprite, roundBody, circlePath, starPath, inked, gloss, outlineWidth } from './art.js';
 import { TAU } from './util.js';
+import { pupilOffset, isKnockedOut, drawKnockedOutEyes } from './face.js';
 
 function strawberry(ctx, r) {
   const body = () => {
@@ -186,13 +187,14 @@ export function drawFruitShadow(ctx, fruit, scale = 1) {
   ctx.fill();
 }
 
-export function drawFruit(ctx, fruit) {
+// lookAt: who the pupils stare at (the blender)
+export function drawFruit(ctx, fruit, lookAt) {
   drawSprite(ctx, spriteFor(fruit.type), fruit.x, fruit.y);
-  drawFace(ctx, fruit);
+  drawFace(ctx, fruit, lookAt);
 }
 
 // Two eyes and a pair of angry brows. Small fruit only get two black dots.
-function drawFace(ctx, fruit) {
+function drawFace(ctx, fruit, lookAt) {
   const r = fruit.radius;
   const [ex, ey] = LOOKS[fruit.type.name].eyes;
   const eyeX = r * ex;
@@ -212,6 +214,11 @@ function drawFace(ctx, fruit) {
   }
 
   const eyeRadius = Math.max(2.2, r * 0.2);
+  if (isKnockedOut(fruit)) {
+    drawKnockedOutEyes(ctx, r, eyeX, eyeY, eyeRadius); // knocked flying: the whole face turns into ><, no eye whites and no brows
+    ctx.restore();
+    return;
+  }
   ctx.beginPath();
   ctx.arc(-eyeX, eyeY, eyeRadius, 0, TAU);
   ctx.moveTo(eyeX + eyeRadius, eyeY);
@@ -222,12 +229,13 @@ function drawFace(ctx, fruit) {
   ctx.strokeStyle = INK;
   ctx.stroke();
 
-  // Pupils: the dry version stays in the exact middle
+  // Pupils: the dry version stays in the exact middle, the expression version shifts toward lookAt
   const pupil = eyeRadius * 0.52;
+  const [lookX, lookY] = pupilOffset(fruit, lookAt, eyeRadius);
   ctx.beginPath();
-  ctx.arc(-eyeX, eyeY, pupil, 0, TAU);
-  ctx.moveTo(eyeX + pupil, eyeY);
-  ctx.arc(eyeX, eyeY, pupil, 0, TAU);
+  ctx.arc(-eyeX + lookX, eyeY + lookY, pupil, 0, TAU);
+  ctx.moveTo(eyeX + lookX + pupil, eyeY + lookY);
+  ctx.arc(eyeX + lookX, eyeY + lookY, pupil, 0, TAU);
   ctx.fillStyle = INK;
   ctx.fill();
 

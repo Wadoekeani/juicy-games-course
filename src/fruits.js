@@ -402,7 +402,7 @@ export function drawFruits(ctx) {
       ctx.scale(sx, sy);
       ctx.translate(-fruit.x, -fruit.y);
     }
-    drawFruit(ctx, fruit);
+    drawFruit(ctx, fruit, blender);
     ctx.restore();
   }
 }

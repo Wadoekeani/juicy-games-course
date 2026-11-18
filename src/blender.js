@@ -11,6 +11,7 @@ import { INK, PURPLE, CITRUS } from './art.js';
 import { TAU } from './util.js';
 import { emit } from './events.js';
 import { leanBlender, drawLiquid } from './stretch.js';
+import { blenderPupilOffset } from './face.js';
 
 export const blender = {};
 
@@ -149,10 +150,11 @@ export function drawBlender(ctx) {
   ctx.arc(2, 14, 3.5, 0, TAU);
   ctx.fillStyle = '#fff';
   ctx.fill();
+  const [lookX, lookY] = blenderPupilOffset(blender); // pupils look where it's heading
   ctx.beginPath();
-  ctx.arc(-7, 14, 1.8, 0, TAU);
-  ctx.moveTo(3.8, 14);
-  ctx.arc(2, 14, 1.8, 0, TAU);
+  ctx.arc(-7 + lookX, 14 + lookY, 1.8, 0, TAU);
+  ctx.moveTo(3.8 + lookX, 14 + lookY);
+  ctx.arc(2 + lookX, 14 + lookY, 1.8, 0, TAU);
   ctx.fillStyle = INK;
   ctx.fill();
   ctx.beginPath();
