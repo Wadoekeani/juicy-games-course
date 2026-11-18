@@ -1,7 +1,7 @@
 // Particles: when a fruit is smashed it sprays juice and pulp chunks, and when the boss lands it kicks up a cloud of dust.
 //
 // Particles are "things in the world": they update inside the simulation step and use the simulation dt, so during hit stop they hang in mid-air, which is what we want.
-// Three kinds of particles, each with its own motion (the three small update functions), drawing is at the bottom.
+// Kinds of particles: drop, chunk, dust and spark, each with its own mover in MOVERS; drawing is at the bottom.
 // This whole module only reads game state and listens for events; randomness always uses lookRandom (it only affects looks, never gameplay).
 
 import { on } from './events.js';
@@ -67,9 +67,11 @@ const pick = (list) => list[Math.floor(lookRandom(0, list.length))];
 
 // Every particle enters through here: once full, nothing more is accepted
 function add(particle) {
-  if (particles.length >= PARTICLES.max) return;
-  particles.push({ t: 0, ...particle });
+  if (particles.length < PARTICLES.max) particles.push({ t: 0, ...particle });
 }
+
+// Sparks: the trail (trail.js) needs them
+export const addSpark = (x, y, vx, vy, color, life, radius) => add({ kind: 'spark', x, y, vx, vy, color, life, radius });
 
 // Which direction this fruit was knocked away in: the hit event fires first and the kill event after, so we note it at hit and use it at kill
 const lastDirection = new WeakMap();
@@ -153,7 +155,8 @@ function moveChunk(p, dt) {
 
 // Dust has no forces on it, it just drifts
 const moveDust = (p, dt) => { p.x += p.vx * dt; p.y += p.vy * dt; };
-const MOVERS = { drop: moveDrop, chunk: moveChunk, dust: moveDust };
+const moveSpark = (p, dt) => { moveDrop(p, dt); }; // sparks move like juice drops: sprayed out, slowed by drag
+const MOVERS = { drop: moveDrop, chunk: moveChunk, dust: moveDust, spark: moveSpark };
 
 export function updateParticles(dt) {
   if (!juice.particles) return;

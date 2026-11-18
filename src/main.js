@@ -21,6 +21,7 @@ import { updateWobble } from './wobble.js';
 import { updateCherryPulse } from './cherry.js';
 import { camera, resetCamera, updateCamera, updateCameraClock, beginCamera, endCamera } from './camera.js';
 import { hitstop, resetHitstop, updateHitstop, updateHitFlash, drawScreenFlash, HITSTOP } from './hitstop.js';
+import { updateTrail, drawTrail } from './trail.js';
 import { resetStains, drawStains } from './stains.js';
 import { resetParticles, updateParticles, drawParticles, particles } from './particles.js';
 import { drawHud } from './hud.js';
@@ -65,6 +66,7 @@ function step(dt) {
   updateWobble(dt);
   updateCherryPulse(dt);
   updateGems(dt);
+  updateTrail(dt);
   updateParticles(dt); // particles are things in the world: they use simulation time and hang in mid-air during hit stop
   updateScore(dt);
   updateCameraClock(dt); // the camera counts "how many smashed within 0.3 s", so it uses simulation time
@@ -164,6 +166,7 @@ function draw() {
   drawGems(ctx);
   drawFruits(ctx);
   if (state !== 'over') {
+    drawTrail(ctx); // the trail goes under the chain and the ball
     drawFlail(ctx);
     drawBlender(ctx);
   }

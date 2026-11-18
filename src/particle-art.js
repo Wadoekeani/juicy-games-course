@@ -33,7 +33,19 @@ function drawDust(ctx, p, k) {
   ctx.fill();
 }
 
-const DRAWERS = { drop: drawDrop, chunk: drawChunk, dust: drawDust };
+// Sparks: a short line along the velocity direction, getting fainter
+function drawSpark(ctx, p, k) {
+  ctx.globalAlpha = 1 - k;
+  ctx.strokeStyle = p.color;
+  ctx.lineWidth = p.radius;
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y);
+  ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035 - 0.5);
+  ctx.stroke();
+  ctx.globalAlpha = 1; // restore after use: otherwise the juice drops drawn after the sparks turn translucent too
+}
+
+const DRAWERS = { drop: drawDrop, chunk: drawChunk, dust: drawDust, spark: drawSpark };
 
 export function drawParticle(ctx, p) {
   DRAWERS[p.kind](ctx, p, p.t / p.life);
