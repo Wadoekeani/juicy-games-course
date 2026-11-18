@@ -25,7 +25,7 @@ import { updateTrail, drawTrail } from './trail.js';
 import { resetBlast, updateBlast, drawBlast } from './blast.js';
 import { resetStains, drawStains } from './stains.js';
 import { resetParticles, updateParticles, drawParticles, particles } from './particles.js';
-import { startAudio, playStart } from './audio.js';
+import { startAudio, playStart, updateWhoosh } from './audio.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -156,6 +156,7 @@ function frame(now) {
     accumulator = 0;
   }
 
+  updateWhoosh(state === 'playing' ? Math.max(0, ...balls.map((ball) => ball.speed)) : 0); // whoosh: follows the ball speed every frame
   draw();
   clearInput();
   requestAnimationFrame(frame);

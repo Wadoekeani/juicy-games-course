@@ -8,7 +8,7 @@ import { on } from './events.js';
 import { juice } from './juice.js';
 import { score } from './score.js';
 import { clamp, lookRandom } from './util.js';
-import { engine, useAudio, tone } from './audio-synth.js';
+import { engine, useAudio, tone, setWhoosh } from './audio-synth.js';
 import * as cue from './audio-cues.js';
 
 export { useAudio }; // the recording tool swaps the AudioContext and the clock from here
@@ -25,6 +25,11 @@ export const SOUND = {
   popRoot: 330, // smash: frequency of the first note in Hz, E4 (shipped: 330)
   pickRoot: 660, // gem pickup: frequency of the first note in Hz, E5 (shipped: 660)
   pickWindow: 0.4, // gem pickup: if you pick up another within this many seconds, the note climbs one more step (shipped: .4)
+  whooshFrom: 250, // the whoosh only starts above this ball speed; slower is silent (shipped: 250)
+  whooshRange: 1700, // how much more speed it takes to go from the first whoosh to the "loudest" (shipped: 1700, so the whoosh is loudest at ball speed 1950)
+  whooshVolume: 0.2, // volume at the loudest (shipped: .2)
+  whooshLow: 260, // lowest frequency of the whoosh filter in Hz (shipped: 260): slow ball, muffled whoosh
+  whooshHigh: 1500, // how many Hz to add on top when the ball is at top speed (shipped: 1500): fast ball, shrill whoosh
   splatSize: 15, // fruit radius / this number = "size": the bigger the fruit, the longer the splat sound (strawberry 1, boss 5.5)
 };
 
@@ -63,6 +68,20 @@ function nextPickFreq() {
   pickStep = now - lastPickTime < SOUND.pickWindow ? pickStep + 1 : 0;
   lastPickTime = now;
   return scaleFreq(SOUND.pickRoot, pickStep);
+}
+
+// -- Whoosh: continuous feedback --
+// Sound without having to hit anything, just by swinging. The faster the ball: the louder (squared, so almost silent when slow) and the higher the frequency
+export function whooshFor(speed) {
+  const k = clamp((speed - SOUND.whooshFrom) / SOUND.whooshRange, 0, 1); // 0 = too slow, 1 = fastest
+  return { volume: k * k * SOUND.whooshVolume, frequency: SOUND.whooshLow + k * SOUND.whooshHigh };
+}
+
+// Called every frame by the main loop; speed is the speed of the fastest ball right now; pass 0 when not playing, and the whoosh fades out within a fraction of a second
+export function updateWhoosh(speed) {
+  if (!engine.context) return;
+  const { volume, frequency } = whooshFor(juice.sound ? speed : 0);
+  setWhoosh(volume, frequency);
 }
 
 // -- Listening for events --
