@@ -17,6 +17,7 @@ import { score, resetScore, updateScore, loadBest, saveBest } from './score.js';
 import { resetUpgrades, rollChoices, applyUpgrade } from './upgrades.js';
 import { updateSquash } from './squash.js';
 import { updateStretch } from './stretch.js';
+import { updateWobble } from './wobble.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -50,6 +51,7 @@ function step(dt) {
   updateWaves(dt);
   updateFruits(dt);
   updateSquash(dt);
+  updateWobble(dt);
   updateGems(dt);
   updateScore(dt);
 

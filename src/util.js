@@ -38,15 +38,21 @@ function makeRandom() {
   };
 }
 
-// Two random generators: one for gameplay, one for effects.
+// Three random generators: one for gameplay, two for effects.
 // If effects (which way a gem bounces, the particles later) also drew from the gameplay one, juice on or off would make the fruit in the whole run look different,
-// and the comparison videos wouldn't be the same run. So effect randomness always uses fxRandom, never touches random01.
+// and the comparison videos wouldn't be the same run. So effect randomness always uses fxRandom or lookRandom, never touches random01.
+//
+// Why two for effects? Which way a gem bounces (fxRandom) affects whether you can pick it up, so it counts as part of gameplay;
+// the phase of a fruit's walking sway (lookRandom) is only looks, and is drawn whether the toggle is on or not.
+// If the two shared one generator, flipping the toggle would change the number of draws, and the gem trajectories would change with it.
 const gameRandom = makeRandom();
 const fxRandomGenerator = makeRandom();
+const lookRandomGenerator = makeRandom();
 
 export function setSeed(value) {
   gameRandom.setSeed(value);
-  fxRandomGenerator.setSeed(value + 0x9e3779b9); // Add a fixed number so the two don't draw the same numbers
+  fxRandomGenerator.setSeed(value + 0x9e3779b9); // Add a fixed number so the generators don't draw the same numbers
+  lookRandomGenerator.setSeed(value + 0x7f4a7c15);
 }
 
 export function random01() {
@@ -60,4 +66,9 @@ export function random(min, max) {
 // Random numbers for effects (used the same way as random)
 export function fxRandom(min, max) {
   return min + fxRandomGenerator.next() * (max - min);
+}
+
+// Random numbers for fruit looks (used the same way as random): drawn once when each fruit is born, whether the toggle is on or not
+export function lookRandom(min, max) {
+  return min + lookRandomGenerator.next() * (max - min);
 }
