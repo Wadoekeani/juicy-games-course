@@ -21,6 +21,7 @@ import { updateWobble } from './wobble.js';
 import { updateCherryPulse } from './cherry.js';
 import { camera, resetCamera, updateCamera, updateCameraClock, beginCamera, endCamera } from './camera.js';
 import { hitstop, resetHitstop, updateHitstop, updateHitFlash, drawScreenFlash, HITSTOP } from './hitstop.js';
+import { resetStains, drawStains } from './stains.js';
 import { resetParticles, updateParticles, drawParticles, particles } from './particles.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
@@ -47,6 +48,7 @@ function startRun() {
   resetCamera();
   resetHitstop();
   resetParticles();
+  resetStains();
   fruits.length = 0;
   gems.length = 0;
   state = 'playing';
@@ -158,6 +160,7 @@ function draw() {
   }
   beginCamera(ctx); // only "the world" shakes with the camera, the HUD and screens drawn below don't shake
   drawArena(ctx);
+  drawStains(ctx); // juice on the ground: stuck to the floor, below everything
   drawGems(ctx);
   drawFruits(ctx);
   if (state !== 'over') {

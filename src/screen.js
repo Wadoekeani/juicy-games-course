@@ -42,3 +42,8 @@ export function beginFrame() {
 export function worldUnitsPerPixel() {
   return 1 / view.scale;
 }
+
+// How many pixels on the canvas 1 world unit is. The offscreen canvas must use the same density, otherwise it looks blurry when pasted on
+export function pixelsPerUnit() {
+  return view.scale * view.pixelRatio;
+}

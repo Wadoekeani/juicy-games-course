@@ -6,6 +6,7 @@
 
 import { on } from './events.js';
 import { juice } from './juice.js';
+import { stain, splatFruit } from './stains.js';
 import { drawParticle } from './particle-art.js';
 import { lookRandom, TAU } from './util.js';
 
@@ -61,13 +62,8 @@ export function resetParticles() {
   particles.length = 0;
 }
 
-function range([min, max]) {
-  return lookRandom(min, max);
-}
-
-function pick(list) {
-  return list[Math.floor(lookRandom(0, list.length))];
-}
+const range = ([min, max]) => lookRandom(min, max);
+const pick = (list) => list[Math.floor(lookRandom(0, list.length))];
 
 // Every particle enters through here: once full, nothing more is accepted
 function add(particle) {
@@ -147,6 +143,7 @@ function moveChunk(p, dt) {
   p.rotation += p.spin * dt;
   if (p.z >= 0) return;
   p.z = 0; // landed: bounce back up with part of its speed (every landing, until it expires); horizontal speed and spin take a cut
+  if (!p.bounced) stain(p.x, p.y, p.color, p.radius * 0.9); // the first landing leaves a small mark
   p.vz *= -PARTICLES.bounce;
   p.vx *= PARTICLES.groundFriction;
   p.vy *= PARTICLES.groundFriction;
@@ -154,11 +151,8 @@ function moveChunk(p, dt) {
   p.bounced = true;
 }
 
-function moveDust(p, dt) {
-  p.x += p.vx * dt;
-  p.y += p.vy * dt;
-}
-
+// Dust has no forces on it, it just drifts
+const moveDust = (p, dt) => { p.x += p.vx * dt; p.y += p.vy * dt; };
 const MOVERS = { drop: moveDrop, chunk: moveChunk, dust: moveDust };
 
 export function updateParticles(dt) {
@@ -168,6 +162,7 @@ export function updateParticles(dt) {
     p.t += dt;
     MOVERS[p.kind](p, dt);
     if (p.t >= p.life) {
+      if (p.kind === 'drop') stain(p.x, p.y, p.color, p.radius * 1.25); // a juice drop lands: a bit more on the ground
       particles[i] = particles[particles.length - 1]; // swap with the last one, then remove it, faster than splice
       particles.pop();
     }
@@ -190,6 +185,7 @@ on('kill', (fruit) => {
   const colors = JUICE_COLORS[fruit.type.name];
   const size = fruit.radius / 15;
   const dir = killDirection(fruit);
+  splatFruit(fruit, colors, dir);
   sprayDrops(fruit.x, fruit.y, colors, size, dir);
   sprayChunks(fruit.x, fruit.y, colors, size, dir);
 });
