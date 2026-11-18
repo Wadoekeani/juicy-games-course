@@ -19,6 +19,7 @@ import { updateSquash } from './squash.js';
 import { updateStretch } from './stretch.js';
 import { updateWobble } from './wobble.js';
 import { updateCherryPulse } from './cherry.js';
+import { camera, resetCamera, updateCamera, beginCamera, endCamera } from './camera.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -40,6 +41,7 @@ function startRun() {
   resetWaves();
   resetBlender();
   resetFlail();
+  resetCamera();
   fruits.length = 0;
   gems.length = 0;
   state = 'playing';
@@ -101,6 +103,7 @@ let lastTime = performance.now();
 function frame(now) {
   const elapsed = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
+  updateCamera(elapsed); // screen layer: it uses real time and keeps draining even while the game is paused (level-up card pick)
 
   if (state === 'title' && titleWantsStart()) startRun();
   else if (state === 'levelUp') {
@@ -134,17 +137,20 @@ function frame(now) {
 
 function draw() {
   beginFrame();
-  drawArena(ctx);
   if (state === 'title') {
+    drawArena(ctx);
     drawTitle(ctx);
     return;
   }
+  beginCamera(ctx); // only "the world" shakes with the camera, the HUD and screens drawn below don't shake
+  drawArena(ctx);
   drawGems(ctx);
   drawFruits(ctx);
   if (state !== 'over') {
     drawFlail(ctx);
     drawBlender(ctx);
   }
+  endCamera(ctx);
   drawHud(ctx);
   if (state === 'levelUp') drawLevelUp(ctx, choices);
   if (state === 'over') drawGameOver(ctx, result);
@@ -165,6 +171,7 @@ window.game = {
   waves,
   score,
   juice,
+  camera,
   get choices() {
     return choices;
   },
