@@ -6,6 +6,7 @@
 import { ctx, beginFrame } from './screen.js';
 import { clearInput, target } from './input.js';
 import { setSeed } from './util.js';
+import { juice } from './juice.js';
 import { drawArena } from './arena.js';
 import { blender, resetBlender, updateBlender, drawBlender, heal } from './blender.js';
 import { balls, resetFlail, syncBalls, updateFlail, drawFlail } from './flail.js';
@@ -151,6 +152,7 @@ window.game = {
   gems,
   waves,
   score,
+  juice,
   get choices() {
     return choices;
   },
