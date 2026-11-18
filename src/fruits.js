@@ -7,12 +7,17 @@ import { dropGem, dropHeart } from './gems.js';
 import { stats } from './upgrades.js';
 import { random, random01, TAU } from './util.js';
 import { drawFruit, drawFruitShadow } from './fruit-art.js';
+import { bossThink, bossDown } from './boss.js';
 
 export const FRUIT_TYPES = {
   strawberry: { radius: 15, hp: 8, speed: 86, mass: 1, xp: 1, points: 10, gemColor: '#ff3d5e' },
   blueberry: { radius: 9.5, hp: 3, speed: 128, mass: 0.4, xp: 1, points: 8, gemColor: '#4f7bff' },
   apple: { radius: 19, hp: 24, speed: 66, mass: 1.9, xp: 2, points: 20, gemColor: '#3fd96b' },
   cherry: { radius: 15, hp: 10, speed: 150, mass: 0.9, xp: 3, points: 35, gemColor: '#ff3d5e', bomb: true },
+  // Watermelon slice: pieces the boss sprays out when it lands; never spawned on their own (see boss.js)
+  slice: { radius: 14, hp: 9, speed: 150, mass: 0.8, xp: 1, points: 12, gemColor: '#ff5d7e' },
+  // Boss: Mega Melon. Mass 70, can't be bumped or knocked away; its whole behavior is written in boss.js
+  bossMelon: { radius: 82, hp: 580, speed: 44, mass: 70, xp: 40, points: 2000, gemColor: '#3fd96b', boss: true, biteWindup: 0.6 },
 };
 for (const [name, type] of Object.entries(FRUIT_TYPES)) type.name = name;
 
@@ -31,7 +36,9 @@ export function spawnFruit(typeName, x, y, wave, options = {}) {
   const w = wave - 1;
   let hpScale = 1 + 0.11 * w + 0.01 * w * w;
   if (wave > 15) hpScale *= Math.pow(1.07, wave - 15);
+  if (type.boss) hpScale = 1; // the boss's health doesn't grow with the wave, it's set separately by options.hpMultiplier
   const speedScale = 1 + Math.min(0.5, 0.014 * w);
+  const hp = type.hp * hpScale * (options.hpMultiplier ?? 1);
 
   const fruit = {
     type,
@@ -41,7 +48,8 @@ export function spawnFruit(typeName, x, y, wave, options = {}) {
     vy: options.vy ?? 0,
     radius: type.radius,
     mass: type.mass,
-    hp: type.hp * hpScale,
+    hp,
+    maxHp: hp,
     speed: type.speed * speedScale * random(0.9, 1.1),
     wobble: random(0, TAU), // rhythm of the side-to-side snaking while walking, different for each fruit
     wobbleOffset: random(0, 100),
@@ -95,11 +103,12 @@ export function updateFruits(dt) {
         fruit.flyTime = 0;
         fruit.impact = 0;
       }
-    } else if (fruit.biteTime > 0) {
-      fruit.vx = 0; // stands still while getting ready to bite
+    } else if (fruit.biteTime > 0 && !fruit.type.boss) {
+      fruit.vx = 0; // stands still while getting ready to bite (except the boss: it keeps chasing during the windup)
       fruit.vy = 0;
     } else {
-      const want = think(fruit);
+      const want = think(fruit, dt);
+      if (fruit.air) continue; // boss is in the air: its position comes from the jump itself, skip the movement, wall hits and biting below
       const k = Math.min(1, STEER * dt);
       fruit.vx += (want.x - fruit.vx) * k;
       fruit.vy += (want.y - fruit.vy) * k;
@@ -122,7 +131,9 @@ export function updateFruits(dt) {
 }
 
 // Where a fruit wants to go (returns the velocity it wants)
-function think(fruit) {
+function think(fruit, dt) {
+  if (fruit.type.boss) return bossThink(fruit, dt);
+
   const dx = blender.x - fruit.x;
   const dy = blender.y - fruit.y;
   const distance = Math.hypot(dx, dy) || 1;
@@ -195,7 +206,7 @@ function tryToBite(fruit, dt) {
     blender.invincible <= 0 &&
     distanceSquared < reach * reach
   ) {
-    fruit.biteTime = BITE_WINDUP;
+    fruit.biteTime = fruit.type.biteWindup ?? BITE_WINDUP;
   }
 }
 
@@ -203,11 +214,11 @@ function tryToBite(fruit, dt) {
 function bumpFruits() {
   for (let i = 0; i < fruits.length; i++) {
     const a = fruits[i];
-    if (a.dead || a.fallTime > 0) continue;
+    if (a.dead || a.fallTime > 0 || a.air) continue;
     for (let j = i + 1; j < fruits.length; j++) {
       if (a.dead) break; // a may get smashed in this loop (or explode), so no need to compare any more
       const b = fruits[j];
-      if (b.dead || b.fallTime > 0) continue;
+      if (b.dead || b.fallTime > 0 || b.air) continue;
 
       const reach = a.radius + b.radius;
       const dx = b.x - a.x;
@@ -258,6 +269,7 @@ function bumpFruits() {
 // Deal damage. Returns true if this hit smashed it.
 // info.cause is "what hit it": 'ball', 'wall', 'bump', 'blast', 'shove'
 export function hurtFruit(fruit, damage, info) {
+  if (fruit.air) return false; // boss is in the air, takes no damage
   if (fruit.dead || fruit.fallTime > 0) return false;
   fruit.hp -= damage;
   if (fruit.hp <= 0) {
@@ -273,6 +285,7 @@ export function smashFruit(fruit, cause) {
   countSmash(fruit, cause);
   dropGem(fruit.x, fruit.y, fruit.type.xp, fruit.type.gemColor);
   if (blender.hp < stats.maxHp && random01() < 0.008) dropHeart(fruit.x, fruit.y);
+  if (fruit.type.boss) bossDown(fruit);
 }
 
 // Ball hits a cherry: no damage, it ignites right away and gets knocked flying
@@ -340,7 +353,7 @@ export function shockwave(x, y, radius, damage, skip, push) {
 // When the blender gets bitten: all fruit within 190 are knocked flying, each loses 8 health
 export function knockFruitsAway(x, y) {
   for (const fruit of fruits) {
-    if (fruit.dead || fruit.fallTime > 0) continue;
+    if (fruit.dead || fruit.fallTime > 0 || fruit.type.boss) continue; // the boss isn't shoved away
     const dx = fruit.x - x;
     const dy = fruit.y - y;
     const distance = Math.hypot(dx, dy) || 1;

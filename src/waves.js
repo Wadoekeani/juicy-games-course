@@ -1,15 +1,20 @@
 // Spawning: one wave is 24 seconds, each wave drops more fruit, and faster.
 // Fruit don't walk in from off screen, they drop into the arena from the sky.
+// Every 5th wave is a boss wave: no timer, the wave only changes when the boss goes down.
 
 import { fruits, spawnFruit } from './fruits.js';
 import { blender, heal } from './blender.js';
 import { stats } from './upgrades.js';
 import { addPoints } from './score.js';
 import { ARENA, WIDTH, HEIGHT } from './arena.js';
+import { spawnBoss } from './boss.js';
 import { random, random01, TAU } from './util.js';
 
 export const WAVE_LENGTH = 24; // seconds
 const BREATHER = 3.5; // The last few seconds of each wave drop almost no fruit, giving you a breather
+const BOSS_EVERY = 5; // One boss every 5 waves
+const BOSS_ENTRANCE = 1.1; // How long after a boss wave starts the boss drops from the sky
+const BOSS_CLEAR_TIME = 3.2; // How long after the boss goes down until the wave changes
 
 // [fruit, spawn probability weight, first wave it appears in]
 const MIX = [
@@ -26,18 +31,32 @@ export function resetWaves() {
   waves.time = 0;
   waves.spawnBudget = 0; // Builds up to 1, then spawn fruit once
   waves.eventsDone = 0;
+  waves.boss = null; // The boss on the field (null if there is none)
+  waves.bossSpawned = false; // Has this wave's boss appeared?
+  waves.bossDown = false; // Has this wave's boss gone down?
+  waves.bossKills = 0;
 }
 
 export function updateWaves(dt) {
   waves.time += dt;
-  if (waves.time >= WAVE_LENGTH) {
+  const w = waves.number;
+  const bossWave = w % BOSS_EVERY === 0;
+  if (bossWave) {
+    if (!waves.bossSpawned && waves.time > BOSS_ENTRANCE) {
+      waves.bossSpawned = true;
+      spawnBoss(w);
+    } else if (waves.bossDown && waves.time > BOSS_CLEAR_TIME) {
+      nextWave();
+      return;
+    }
+  } else if (waves.time >= WAVE_LENGTH) {
     nextWave(); // On the frame the wave changes, only change the wave; the next frame starts spawning the new one
     return;
   }
 
-  const w = waves.number;
   let rate = Math.min(1.5 + 0.5 * w, 10.5); // Spawns per second
-  if (waves.time > WAVE_LENGTH - BREATHER) rate *= 0.1;
+  if (bossWave) rate *= waves.bossDown ? 0 : 0.28; // Boss waves have far fewer minions, and once the boss is down, none at all
+  else if (waves.time > WAVE_LENGTH - BREATHER) rate *= 0.1;
   if (w === 1 && waves.time < 1.2) rate = 11; // Opening: pour out a handful first
   const cap = Math.min(22 + 12 * w, 200); // Max fruit on the field
 
@@ -53,7 +72,8 @@ export function updateWaves(dt) {
     }
   }
 
-  // From wave 3 on, a raid hits 8 s into each wave; from wave 7 on, another at 17 s
+  // From wave 3 on, a raid hits 8 s into each wave; from wave 7 on, another at 17 s (boss waves have no raids)
+  if (bossWave) return;
   if (w >= 3 && waves.eventsDone === 0 && waves.time > 8) {
     waves.eventsDone = 1;
     startEvent(w);
@@ -68,6 +88,8 @@ function nextWave() {
   waves.number += 1;
   waves.time = 0;
   waves.eventsDone = 0;
+  waves.bossSpawned = false;
+  waves.bossDown = false;
   addPoints(100 * waves.number);
   if (blender.hp < stats.maxHp && waves.number <= 12) heal(1);
 }

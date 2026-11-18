@@ -24,7 +24,8 @@ You can also do it without VS Code: run `npx serve` or `python3 -m http.server` 
 | `src/fruits.js` | Fruit: chases you, bites you, gets knocked flying, collides with other fruit, cherry explosion |
 | `src/fruit-art.js` | How the fruit are drawn |
 | `src/gems.js` | Gems and hearts: they drop on the ground and you pick them up by touching them |
-| `src/waves.js` | Spawning: releases fruit wave by wave |
+| `src/waves.js` | Spawning: releases fruit wave by wave; every 5th wave is a boss wave |
+| `src/boss.js` | The boss, Mega Melon: chase, telegraph, jump, land; four states in rotation |
 | `src/upgrades.js` | Upgrade cards and their numbers |
 | `src/score.js` | Score, combo, best score |
 | `src/hud.js` | UI: XP bar, health, score, combo |

@@ -1,6 +1,6 @@
 // How fruit are drawn. The body is drawn once into a texture and stored, the face is drawn separately every frame.
 
-import { INK, LEAF, makeSprite, drawSprite, roundBody, circlePath, starPath, inked, gloss, outlineWidth } from './art.js';
+import { INK, LEAF, BERRY, makeSprite, drawSprite, roundBody, circlePath, starPath, inked, gloss, outlineWidth } from './art.js';
 import { TAU } from './util.js';
 
 function strawberry(ctx, r) {
@@ -88,12 +88,82 @@ function cherry(ctx, r) {
   }
 }
 
+// Watermelon slice: a triangle of melon flesh, with a ring of white rind and green rind underneath
+function slice(ctx, r) {
+  const body = () => {
+    ctx.moveTo(0, -1.05 * r);
+    ctx.lineTo(1.08 * r, 0.34 * r);
+    ctx.quadraticCurveTo(0, 1.3 * r, -1.08 * r, 0.34 * r);
+    ctx.closePath();
+  };
+  const rind = () => {
+    ctx.beginPath();
+    ctx.moveTo(1.08 * r, 0.34 * r);
+    ctx.quadraticCurveTo(0, 1.3 * r, -1.08 * r, 0.34 * r);
+    ctx.lineWidth = 0.66 * r;
+    ctx.strokeStyle = '#effbe8';
+    ctx.stroke();
+    ctx.lineWidth = 0.38 * r;
+    ctx.strokeStyle = '#35c765';
+    ctx.stroke();
+    ctx.fillStyle = INK;
+    for (const [sx, sy] of [[0, -0.35], [-0.3, 0.1], [0.3, 0.1]]) {
+      ctx.beginPath();
+      ctx.ellipse(sx * r, sy * r, 0.07 * r, 0.12 * r, 0, 0, TAU);
+      ctx.fill();
+    }
+  };
+  roundBody(ctx, r, body, '#ff5d7e', rind);
+}
+
+// Boss: Mega Melon. Five times bigger than a normal fruit, wearing a crown.
+function bossMelon(ctx, r) {
+  const stripes = () => {
+    ctx.strokeStyle = '#168a47';
+    ctx.lineWidth = 0.13 * r;
+    for (let i = 1; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, i * 0.31 * r, 1.03 * r, 0, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.lineTo(0, r);
+    ctx.stroke();
+  };
+  roundBody(ctx, r, () => circlePath(ctx, r), '#35c765', stripes);
+  gloss(ctx, -0.45 * r, -0.45 * r, 0.24 * r, 0.11 * r);
+  crown(ctx, 0, -1.08 * r, 0.8 * r, 0.44 * r);
+}
+
+// Crown: three points, with three rubies along the bottom
+function crown(ctx, cx, cy, w, h) {
+  ctx.beginPath();
+  ctx.moveTo(cx - w / 2, cy + h / 2);
+  ctx.lineTo(cx - w / 2, cy - h / 2);
+  ctx.lineTo(cx - w / 4, cy);
+  ctx.lineTo(cx, cy - 0.7 * h);
+  ctx.lineTo(cx + w / 4, cy);
+  ctx.lineTo(cx + w / 2, cy - h / 2);
+  ctx.lineTo(cx + w / 2, cy + h / 2);
+  ctx.closePath();
+  inked(ctx, '#ffd23f', Math.max(2.5, w * 0.07));
+  ctx.fillStyle = BERRY;
+  for (const k of [-0.3, 0, 0.3]) {
+    ctx.beginPath();
+    ctx.arc(cx + k * w, cy + 0.22 * h, 0.06 * w, 0, TAU);
+    ctx.fill();
+  }
+}
+
 // For each kind of fruit: how it's drawn, how big its texture is (in radii), where the eyes are
 const LOOKS = {
   strawberry: { draw: strawberry, width: 2.9, height: 3, eyes: [0.34, -0.05] },
   blueberry: { draw: blueberry, width: 2.8, height: 2.8, eyes: [0.34, -0.05] },
   apple: { draw: apple, width: 2.9, height: 3.1, eyes: [0.34, -0.05] },
   cherry: { draw: cherry, width: 3, height: 3.1, eyes: [0.5, 0.42] },
+  slice: { draw: slice, width: 3, height: 3, eyes: [0.3, 0.12] },
+  bossMelon: { draw: bossMelon, width: 2.6, height: 3.1, eyes: [0.34, -0.05] },
 };
 
 const sprites = {};
@@ -168,6 +238,15 @@ function drawFace(ctx, fruit) {
   ctx.lineTo(eyeX - 0.9 * eyeRadius, eyeY - 0.8 * eyeRadius);
   ctx.lineWidth = Math.max(1.8, r * 0.11);
   ctx.stroke();
+
+  // Big ones (the boss) get an extra downturned mouth
+  if (r > 60) {
+    ctx.beginPath();
+    ctx.moveTo(-0.26 * r, 0.46 * r);
+    ctx.quadraticCurveTo(0, 0.28 * r, 0.26 * r, 0.46 * r);
+    ctx.lineWidth = 0.07 * r;
+    ctx.stroke();
+  }
 
   ctx.restore();
 }

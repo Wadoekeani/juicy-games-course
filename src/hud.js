@@ -5,6 +5,7 @@ import { blender } from './blender.js';
 import { score } from './score.js';
 import { waves, WAVE_LENGTH } from './waves.js';
 import { stats } from './upgrades.js';
+import { BOSS_NAME } from './boss.js';
 import { INK, PAPER, BERRY, CITRUS, FONT, drawText, heartPath, starPath } from './art.js';
 import { WIDTH } from './arena.js';
 import { TAU } from './util.js';
@@ -21,7 +22,8 @@ export function drawHud(ctx) {
   drawHearts(ctx);
   drawText(ctx, String(score.points), CENTER, SCORE_Y, 36 * U, PAPER);
   drawText(ctx, `Wave ${waves.number}`, CENTER, SCORE_Y + 30 * U, 15 * U, CITRUS);
-  drawWaveProgress(ctx);
+  if (waves.number % 5 !== 0) drawWaveProgress(ctx); // boss waves have no timer
+  if (waves.boss) drawBossBar(ctx);
   if (score.combo >= 3) drawCombo(ctx);
 }
 
@@ -141,9 +143,39 @@ function drawWaveProgress(ctx) {
   ctx.fillRect(CENTER - width / 2, y, (width * Math.min(waves.time, WAVE_LENGTH)) / WAVE_LENGTH, 4 * U);
 }
 
+// Boss health bar: when health changes, the length jumps straight to the new value
+function drawBossBar(ctx) {
+  const boss = waves.boss;
+  const width = Math.min(520 * U, WIDTH * 0.72);
+  const height = 16 * U;
+  const x = CENTER - width / 2;
+  const y = SCORE_Y + 56 * U;
+  const ratio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, height / 2);
+  ctx.fillStyle = 'rgba(42, 20, 56, 0.8)';
+  ctx.fill();
+
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = ratio < 0.5 ? BERRY : '#ff5d7e'; // after the rage, switch to a deeper red
+  ctx.fillRect(x, y, width * ratio, height);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+  ctx.fillRect(x, y, width * ratio, height * 0.35);
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, height / 2);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  drawText(ctx, BOSS_NAME, CENTER, y + height + 13 * U, 15 * U, PAPER, 'center', width);
+}
+
 function drawCombo(ctx) {
   const combo = score.combo;
-  const y = SCORE_Y + 80 * U;
+  const y = SCORE_Y + (waves.boss ? 140 : 80) * U; // when there is a boss bar, move down to make room
   const size = (26 + Math.min(combo, 120) * 0.2) * U;
   let color = PAPER;
   if (combo >= 25) color = CITRUS;

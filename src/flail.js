@@ -48,7 +48,7 @@ export function updateFlail(dt) {
     ball.onFire = ball.speed >= FIRE_SPEED;
 
     for (const fruit of fruits) {
-      if (fruit.dead || fruit.fallTime > 0 || fruit.hitCooldown > 0) continue;
+      if (fruit.dead || fruit.fallTime > 0 || fruit.air || fruit.hitCooldown > 0) continue;
       const reach = ball.radius + fruit.radius;
       if (Math.abs(fruit.x - ball.x) > reach + 60 || Math.abs(fruit.y - ball.y) > reach + 60) continue;
       const d2 = distanceToSegmentSquared(fruit.x, fruit.y, ball.previousX, ball.previousY, ball.x, ball.y);
@@ -128,10 +128,16 @@ function hitFruit(ball, fruit, dt) {
 
   // Knockback: the heavier the fruit, the shorter it flies
   const knockback = clamp(speed * 0.85, 220, 1700) / Math.pow(fruit.mass, 0.7);
-  fruit.vx = kx * knockback;
-  fruit.vy = ky * knockback;
-  fruit.flyTime = 0.9;
-  fruit.impact = damage * 0.6; // damage when it flies out and crashes into others
+  if (fruit.type.boss) {
+    // The boss is too heavy: it's only pushed a little and doesn't fly off
+    fruit.vx += kx * knockback;
+    fruit.vy += ky * knockback;
+  } else {
+    fruit.vx = kx * knockback;
+    fruit.vy = ky * knockback;
+    fruit.flyTime = 0.9;
+    fruit.impact = damage * 0.6; // damage when it flies out and crashes into others
+  }
 
   const smashed = hurtFruit(fruit, damage, { cause: 'ball', critical, dirX: kx, dirY: ky });
 
@@ -165,7 +171,7 @@ function sweepChain(ball, dt) {
   const side = spin > 0 ? 1 : -1;
 
   for (const fruit of fruits) {
-    if (fruit.dead || fruit.fallTime > 0 || fruit.sweepCooldown > 0) continue;
+    if (fruit.dead || fruit.fallTime > 0 || fruit.sweepCooldown > 0 || fruit.type.boss) continue; // the chain can't move the boss
     const ex = fruit.x - blender.x;
     const ey = fruit.y - blender.y;
     const along = ex * ux + ey * uy; // distance along the chain
