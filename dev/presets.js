@@ -24,6 +24,11 @@ import { TRAIL } from '../src/trail.js';
 import { BLAST } from '../src/blast.js';
 import { SOUND } from '../src/audio.js';
 import { MIX } from '../src/audio-synth.js';
+import { DAMAGE_TEXT } from '../src/damage-text.js';
+import { CALLOUT, BANNER } from '../src/callout.js';
+import { HUDFX } from '../src/hud-fx.js';
+import { LEVELUP_FX } from '../src/levelup-fx.js';
+import { CONFETTI } from '../src/confetti.js';
 
 // weak and over only list the values to change. If a lesson has several tuning objects, register one entry for each (same lesson).
 const LESSONS = [
@@ -158,6 +163,50 @@ const LESSONS = [
     params: MIX,
     weak: { volume: 0.15 }, // so quiet you can barely hear it
     over: { volume: 4 }, // every sound is loud (the limiter holds back the distortion, but it all ends up as one blob)
+  },
+  {
+    lesson: 8, // UI: damage numbers
+    params: DAMAGE_TEXT,
+    // weak: tiny, gone after a moment, barely move, lost in the juice
+    weak: { normalSize: 9, normalPerDamage: 0.05, normalMaxGrow: 3, critSize: 13, critPerDamage: 0.03, critMaxGrow: 3, normalLife: 0.3, critLife: 0.4, normalRise: 20, critRise: 30, popTime: 0.02, shrinkTo: 1 },
+    // over: huge numbers fill the screen, pop up on every hit, never merge, tilt wildly, and stay for ages
+    over: { popTime: 0.5, normalSize: 40, normalPerDamage: 0.5, normalMaxGrow: 40, critSize: 70, critPerDamage: 0.3, critMaxGrow: 50, normalLife: 1.4, critLife: 1.8, jitter: 40, tilt: 0.6, mergeWindow: 0, maxNormal: 380, maxAll: 400 },
+  },
+  {
+    lesson: 8, // UI: callouts (combo, multi-smash, fruit salad)
+    params: CALLOUT,
+    // weak: only calls out once at a 100 combo, small text, gone in a flash
+    weak: { popTime: 0.02, life: 0.3, size: 18, milestones: [100], multiMin: 12, saladMin: 40 },
+    // over: calls out at every combo step, two fruit count as a multi-smash, huge text that stays too long and keeps covering the center of the screen
+    over: { popTime: 0.5, life: 2.5, size: 110, milestones: Array.from({ length: 999 }, (_, i) => i + 1), lines: [[1, 'Juicy!'], [10, 'Juicy!'], [25, 'Sweet!'], [50, 'Puree Machine!'], [100, 'Fruit Destroyer!']], multiMin: 2, saladMin: 3, freshAge: 0 },
+  },
+  {
+    lesson: 8, // UI: banner
+    params: BANNER,
+    weak: { life: 0.6, size: 28, subSize: 10 },
+    over: { life: 4, bossLife: 6, size: 130, subSize: 50 },
+  },
+  {
+    lesson: 8, // UI: HUD animation (score roll, bump, XP bar, heart break)
+    params: HUDFX,
+    // weak: no bump, no shake, the score catches up instantly, the XP bar never glows
+    weak: { scoreBump: 0.02, comboBump: 0.03, heartBump: 0.05, barGrow: 0.02, scoreFollow: 40, xpFollow: 40, hotFrom: 2, wobble: 0, breakTime: 0.15, breakSpread: 3 },
+    // over: numbers swell to two or three times their size, shake until unreadable, the score rolls slowly, the broken heart flies half across the screen
+    over: { bumpDecay: 1.5, scoreBump: 1.2, comboBump: 1.5, heartBump: 2, barGrow: 1, scoreFollow: 1.5, hotPulse: [30, 20], wobble: 0.3, wobbleSpeed: 25, flashDecay: 0.5, breakTime: 1.5, breakSpread: 120, breakFall: 400, breakSpin: 8 },
+  },
+  {
+    lesson: 8, // UI: level-up screen
+    params: LEVELUP_FX,
+    // weak: no hit stop, no dimming, the cards fly away at once
+    weak: { freeze: 0, dimTime: 0.02, titleTime: 0.02, cardsDelay: 0, flyTime: 0.08, dropFade: 0.08, dimOut: 0.05 },
+    // over: every stage is slow, and the player just wants to pick a card
+    over: { freeze: 0.8, dimTime: 1.2, titleTime: 1.2, cardsDelay: 0.6, flyTime: 1.4, dropDrift: 300, dropSpin: 5, dropFade: 1.5, dimOut: 1.2 },
+  },
+  {
+    lesson: 8, // UI: confetti
+    params: CONFETTI,
+    weak: { levelUpCount: 2, recordCount: 4 },
+    over: { levelUpCount: 300, recordCount: 600, max: 1500, fallSpeed: [50, 150], life: [4, 6], width: [14, 30], height: [8, 16] }, // so much confetti it covers the cards
   },
 ];
 
