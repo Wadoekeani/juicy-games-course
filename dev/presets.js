@@ -16,6 +16,7 @@ import { STRETCH } from '../src/stretch.js';
 import { FACE } from '../src/face.js';
 import { WOBBLE } from '../src/wobble.js';
 import { CHERRY } from '../src/cherry.js';
+import { CAMERA } from '../src/camera.js';
 
 // weak and over only list the values to change. If a lesson has several tuning objects, register one entry for each (same lesson).
 const LESSONS = [
@@ -94,6 +95,14 @@ const LESSONS = [
     params: CHERRY,
     weak: { pulse: 0.03 },
     over: { pulse: 0.7, slowRate: 30, fastRate: 120 }, // swells like a balloon, shakes too fast to see
+  },
+  {
+    lesson: 4, // screen shake and camera
+    params: CAMERA,
+    // weak: every big event gets only a tiny nudge, you can barely feel it
+    weak: { shakeOffset: 2, shakeRotation: 0.004, explode: 0.1, hurt: 0.2, bossSlam: 0.2, bossDown: 0.3, fireKick: 0.5, kickMax: 1, zoomKick: 0.25, bossDownZoomKick: 0.1 }, // zoomKick .25 is the shipped game's value: a scale of about 1.007, almost invisible
+    // over: the syllabus's "common mistake" demo. Every hit shakes, every smash shakes, and it stacks, so the screen wobbles from start to finish; the zoom hits its cap (scale 1.064) and the damping is low, so it bounces several times
+    over: { smashTrauma: 0.15, hitTrauma: 0.3, fireKick: 6, kickMax: 12, zoomKick: 3, zoomDamping: 4 },
   },
 ];
 
