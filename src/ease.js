@@ -5,6 +5,21 @@
 export const EASE = {
   follow: 22, // gain for the blender chasing the cursor, each second it closes "distance × this number" (shipped: 22)
   maxSpeed: 1700, // the blender's speed limit, units/second (shipped: 1700)
+
+  gemPopSpeed: [50, 190], // sideways pop speed when a gem drops out, units/second (shipped: 50-190)
+  gemPopUp: [170, 300], // upward pop speed, units/second (shipped: 170-300)
+  gemGravity: 900, // gravity pulling gems down (shipped: 900)
+  gemBounce: 0.4, // fraction that bounces back on landing; bounces that are too small stop (shipped: 0.4)
+  gemFriction: 4, // fraction of speed lost per second sliding on the ground, computed with a power of e (shipped: 4)
+  magnetRange: 150, // when the blender gets this close, the gem starts flying toward it (shipped: 150)
+  firstPull: 0.3, // a gem can't be pulled until it has been out this long, or it would fly away right after popping (shipped: 0.3 seconds)
+  autoPull: 1.5, // if it has been out this long and still not pulled, it flies over by itself, so nothing is missed (shipped: 1.5 seconds)
+  windup: 0.15, // length of the windup: pull back and shrink (added in the tutorial edition, not in the shipped game; seconds)
+  windupBack: 140, // speed of the windup pull-back, units/second (added in the tutorial edition)
+  windupScale: 0.6, // how many times its size the windup shrinks to (added in the tutorial edition)
+  release: 0.2, // how long it takes to spring back to normal size after the windup (added in the tutorial edition, seconds)
+  gemAccel: 2600, // acceleration flying toward the blender, units/second² (shipped: 2600)
+  gemMaxSpeed: 1500, // gem flight speed limit, units/second (shipped: 1500)
 };
 
 // -- Easing functions: take a progress t from 0 to 1 and return the "apparent progress" --

@@ -22,20 +22,42 @@ export function distanceToSegmentSquared(px, py, ax, ay, bx, by) {
 // Seeded random numbers (mulberry32).
 // Same seed, same inputs, and the fruit fall from the same places every time.
 // Recording comparison videos of the same run at the same moment depends on it.
-let seed = (Math.random() * 2 ** 32) >>> 0;
+function makeRandom() {
+  let seed = (Math.random() * 2 ** 32) >>> 0;
+  return {
+    setSeed(value) {
+      seed = value >>> 0;
+    },
+    next() {
+      seed = (seed + 0x6d2b79f5) >>> 0;
+      let t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    },
+  };
+}
+
+// Two random generators: one for gameplay, one for effects.
+// If effects (which way a gem bounces, the particles later) also drew from the gameplay one, juice on or off would make the fruit in the whole run look different,
+// and the comparison videos wouldn't be the same run. So effect randomness always uses fxRandom, never touches random01.
+const gameRandom = makeRandom();
+const fxRandomGenerator = makeRandom();
 
 export function setSeed(value) {
-  seed = value >>> 0;
+  gameRandom.setSeed(value);
+  fxRandomGenerator.setSeed(value + 0x9e3779b9); // Add a fixed number so the two don't draw the same numbers
 }
 
 export function random01() {
-  seed = (seed + 0x6d2b79f5) >>> 0;
-  let t = seed;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  return gameRandom.next();
 }
 
 export function random(min, max) {
   return min + random01() * (max - min);
+}
+
+// Random numbers for effects (used the same way as random)
+export function fxRandom(min, max) {
+  return min + fxRandomGenerator.next() * (max - min);
 }
