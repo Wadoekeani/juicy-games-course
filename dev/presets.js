@@ -18,6 +18,9 @@ import { WOBBLE } from '../src/wobble.js';
 import { CHERRY } from '../src/cherry.js';
 import { CAMERA } from '../src/camera.js';
 import { HITSTOP } from '../src/hitstop.js';
+import { PARTICLES } from '../src/particles.js';
+import { STAINS } from '../src/stains.js';
+import { TRAIL } from '../src/trail.js';
 
 // weak and over only list the values to change. If a lesson has several tuning objects, register one entry for each (same lesson).
 const LESSONS = [
@@ -112,6 +115,26 @@ const LESSONS = [
     weak: { whiteTime: 0.03, stopBase: 0.008, stopPerDamage: 0.0004, stopMax: 0.015, killStop: 0.01, explodeStop: 0.01, bossSlamStop: 0.01, bossDownStop: 0.04, igniteStop: 0.02, hurtStop: 0.03, hurtSlow: 0.8, hurtSlowTime: 0.1, hurtFlash: 0.15, invincibleAlpha: 0.85 },
     // over: every hit stops, with no cooldown, every smash stops too, so one swing at ten fruit is a slideshow
     over: { lightStop: 0.2, cooldown: 0, killRadius: 0, killStop: 0.2, stopBase: 0.15, stopMax: 0.3 },
+  },
+  {
+    lesson: 6, // particles
+    params: PARTICLES,
+    // weak: each fruit sprays a single drop and no chunks (the boss: three and one), you can barely see it
+    weak: { dropBase: 1, dropPerSize: 0.5, dropMax: 3, dropRadius: [1, 2], dropSpeed: 80, dropSpeedPerSize: 0, chunkBase: 0, chunkPerSize: 0.3, chunkMax: 1, dustCount: 2 },
+    // over: sprays cover the fruit, fly far, last long, and have no cap (particle count shoots up to thousands)
+    over: { max: Infinity, dropBase: 40, dropPerSize: 20, dropMax: 200, dropSpeed: 700, dropRadius: [5, 14], dropLife: [0.8, 2], dropDrag: 2, chunkBase: 12, chunkPerSize: 6, chunkMax: 80, chunkSize: 7, chunkLife: [1.5, 3], dustCount: 120, dustRadius: [14, 30], dustLife: [0.8, 1.6], dustAlpha: 0.7 },
+  },
+  {
+    lesson: 6, // juice on the floor
+    params: STAINS,
+    weak: { floorAlpha: 0.3, splatAlpha: 0.4, dropAlpha: 0.3, dropStainChance: 0.1, sizePerRadius: 0.5, bossExtra: 0 }, // faint and tiny
+    over: { floorAlpha: 1, splatAlpha: 1, dropAlpha: 1, dropStainChance: 1, sizePerRadius: 3, bossExtra: 8, streakLength: [2, 9] }, // the whole floor is painted over fast
+  },
+  {
+    lesson: 6, // ball trail and fire
+    params: TRAIL,
+    weak: { points: 3, alpha: 0.1, hotAlpha: 0.15, width: 0.5, glowAlpha: 0.05, sparkRate: 3, igniteSparks: 0 },
+    over: { points: 60, alpha: 0.9, hotAlpha: 1, width: 4, glowAlpha: 0.9, glowRadius: 5, sparkRate: 400, sparkRadius: [4, 9], igniteSparks: 120 }, // drags a comet tail, sparks never stop
   },
 ];
 
