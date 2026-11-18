@@ -1,6 +1,8 @@
 // Confetti: drops from the top on level up and on a new best.
 // Confetti is a screen-layer thing (it doesn't shake with the camera). It updates with real time, so it still floats during hit stop.
 
+import { on } from './events.js';
+import { juice } from './juice.js';
 import { WIDTH, HEIGHT } from './arena.js';
 import { TAU, lookRandom } from './util.js';
 
@@ -69,3 +71,8 @@ export function drawConfetti(ctx) {
     ctx.restore();
   }
 }
+
+// Lesson 8 homework solution: throw confetti on a new best. The moment the results screen appears, if result.newBest is true, throw it
+on('gameOver', (result) => {
+  if (juice.ui && result.newBest) burstConfetti(CONFETTI.recordCount);
+});

@@ -5,6 +5,7 @@
 
 import { ctx, beginFrame } from './screen.js';
 import { clearInput, takeKey, target } from './input.js';
+import { emit } from './events.js';
 import { setSeed } from './util.js';
 import { juice } from './juice.js';
 import { drawArena } from './arena.js';
@@ -114,8 +115,15 @@ function endRun() {
   };
   if (result.newBest) saveBest(score.points);
   // The result numbers are locked in at this moment. During dying the simulation doesn't run (the score can't change), it just lets the white flash finish before the results screen
-  state = juice.hitstop ? 'dying' : 'over';
   deathClock = 0;
+  if (juice.hitstop) state = 'dying';
+  else showResult();
+}
+
+// The moment the results screen appears
+function showResult() {
+  state = 'over';
+  emit('gameOver', result); // carries the result (result.newBest tells whether it's a new best): the homework's new-best confetti listens for this
 }
 
 let accumulator = 0;
@@ -142,7 +150,7 @@ function frame(now) {
     }
   } else if (state === 'dying') {
     deathClock += elapsed;
-    if (deathClock >= HITSTOP.deathDelay) state = 'over';
+    if (deathClock >= HITSTOP.deathDelay) showResult();
   } else if (state === 'over' && gameOverWantsRestart()) startRun();
 
   if (state === 'playing' && takeKey() === 'KeyV') vacuumGems(); // Lesson 2 homework: press V to vacuum everything
