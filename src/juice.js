@@ -9,4 +9,5 @@ export const juice = {
   hitstop: true, // Lesson 5 hit stop and white flash
   particles: true, // Lesson 6 particles and trails
   sound: true, // Lesson 7 sound
+  ui: true, // Lesson 8 UI juice: numbers need impact too
 };

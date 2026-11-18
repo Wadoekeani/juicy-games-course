@@ -27,6 +27,7 @@ import { resetStains, drawStains } from './stains.js';
 import { resetParticles, updateParticles, drawParticles, particles } from './particles.js';
 import { startAudio, playStart, updateWhoosh } from './audio.js';
 import { drawHud } from './hud.js';
+import { resetUi, stepUi, updateUi, drawUiWorld, drawUiScreen, uiState } from './ui.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
 
@@ -53,6 +54,7 @@ function startRun() {
   resetParticles();
   resetStains();
   resetBlast();
+  resetUi();
   fruits.length = 0;
   gems.length = 0;
   state = 'playing';
@@ -73,6 +75,7 @@ function step(dt) {
   updateParticles(dt); // particles are things in the world: they use simulation time and hang in mid-air during hit stop
   updateBlast(dt);
   updateScore(dt);
+  stepUi(dt); // the UI counts "merge within 0.2 s" and "multi-smash within 0.3 s", so it uses simulation time
   updateCameraClock(dt); // the camera counts "how many smashed within 0.3 s", so it uses simulation time
 
   if (blender.dead) {
@@ -121,6 +124,7 @@ let lastTime = performance.now();
 function frame(now) {
   const elapsed = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
+  updateUi(elapsed); // the UI is a screen layer: it uses real time and keeps moving during hit stop
   updateCamera(elapsed); // screen layer: it uses real time and keeps draining even while the game is paused (level-up card pick)
   const timeScale = updateHitstop(elapsed); // hit stop 0, slow motion 0.3, normal 1: only the time fed to the simulation gets multiplied by it
 
@@ -181,10 +185,12 @@ function draw() {
   }
   drawParticles(ctx);
   drawBlast(ctx); // Homework: the shockwave ring of the cherry explosion
+  drawUiWorld(ctx); // damage numbers
   endCamera(ctx);
   drawHud(ctx);
   if (state === 'levelUp') drawLevelUp(ctx, choices);
   if (state === 'over') drawGameOver(ctx, result);
+  drawUiScreen(ctx); // callouts, banners, confetti: on top of the HUD and the screens
   drawScreenFlash(ctx); // topmost: flashes a color over the whole screen
 }
 
@@ -203,6 +209,7 @@ window.game = {
   waves,
   score,
   juice,
+  ui: uiState,
   camera,
   hitstop,
   particles,
