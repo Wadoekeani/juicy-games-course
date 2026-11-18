@@ -43,11 +43,14 @@ export const CAMERA = {
   zoomDamping: 14, // spring damping: too small and it bounces forever (shipped: 14)
   zoomMin: -0.05, // lower limit of the zoom amount, negative means zoom out (shipped: -.05)
   zoomMax: 0.08, // upper limit of the zoom amount (shipped: .08)
+  bossEnterZoom: -0.05, // Homework: when the boss drops from the sky, the camera pulls back to this zoom amount (negative = zoom out, about 4% farther)
+  bossLandTrauma: 0.6, // Homework: trauma for the moment the boss lands
+  bossLandZoomKick: 0.5, // Homework: how hard the camera springs back from the pulled-back position on landing
   zoomGain: 0.8, // turns the zoom amount into a screen scale: scale = 1 + zoom amount × this number (shipped: .8)
 };
 
 // The camera's current state. Drawing reads x, y and rotation from here, and so do the test tools
-export const camera = { trauma: 0, time: 0, kickWait: 0, zoom: 0, zoomV: 0, kickX: 0, kickY: 0, x: 0, y: 0, rotation: 0 };
+export const camera = { trauma: 0, time: 0, kickWait: 0, zoomRest: 0, zoom: 0, zoomV: 0, kickX: 0, kickY: 0, x: 0, y: 0, rotation: 0 };
 
 // A multi-smash counts "within 0.3 seconds". That 0.3 seconds is game time (accumulated simulation steps), not real time:
 // this way, when hit stop or slow motion comes later, "how many fruit smashed in 0.3 seconds" keeps the same meaning
@@ -63,6 +66,7 @@ export function updateCameraClock(dt) {
 export function resetCamera() {
   camera.trauma = 0;
   camera.zoom = 0;
+  camera.zoomRest = 0;
   camera.zoomV = 0;
   simTime = 0;
   nextZoomTime = 0;
@@ -98,8 +102,8 @@ export function updateCamera(elapsed) {
   camera.time += elapsed; // our own time axis, we don't read the system clock
   camera.trauma = Math.max(0, camera.trauma - CAMERA.decay * elapsed);
 
-  // Zoom: a spring. A kick (zoomV) sends it out and it springs back to 0
-  camera.zoomV += (-CAMERA.zoomStiffness * camera.zoom - CAMERA.zoomDamping * camera.zoomV) * elapsed;
+  // Zoom: a spring. A kick (zoomV) sends it out and it springs back to its rest position (normally 0, the pulled-back position when the boss enters)
+  camera.zoomV += (-CAMERA.zoomStiffness * (camera.zoom - camera.zoomRest) - CAMERA.zoomDamping * camera.zoomV) * elapsed;
   camera.zoom = clamp(camera.zoom + camera.zoomV * elapsed, CAMERA.zoomMin, CAMERA.zoomMax);
 
   const shake = camera.trauma * camera.trauma; // squared: small events barely move, only big ones shake hard
@@ -167,4 +171,18 @@ on('bossDown', () => {
   if (!juice.camera) return;
   addTrauma(CAMERA.bossDown);
   camera.zoomV += CAMERA.bossDownZoomKick;
+});
+
+// -- Lesson 4 homework solution: the boss entrance camera --
+// The boss falls from the sky for 1.5 seconds: during that time we change the zoom spring's "rest position" to zoomed out, so the camera backs away within a fraction of a second and stays there;
+// the moment it lands we set the rest position back to 0 and kick once, so the camera springs back and shakes. Again it's only visuals, gameplay has no idea.
+on('bossEnter', () => {
+  if (juice.camera) camera.zoomRest = CAMERA.bossEnterZoom;
+});
+
+on('land', (fruit) => {
+  if (!juice.camera || !fruit.type.boss) return; // every fruit emits land when it lands, only the boss gets a camera reaction
+  camera.zoomRest = 0;
+  camera.zoomV += CAMERA.bossLandZoomKick;
+  addTrauma(CAMERA.bossLandTrauma);
 });

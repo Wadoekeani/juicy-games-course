@@ -89,7 +89,10 @@ export function updateFruits(dt) {
 
     if (fruit.fallTime > 0) {
       fruit.fallTime -= dt;
-      if (fruit.fallTime <= 0) fruit.grace = Math.max(fruit.grace, 0.4);
+      if (fruit.fallTime <= 0) {
+        fruit.grace = Math.max(fruit.grace, 0.4);
+        emit('land', fruit); // landed: the visual effects listen for this (when the boss lands the camera shakes and springs back)
+      }
       continue;
     }
 

@@ -100,7 +100,7 @@ const LESSONS = [
     lesson: 4, // screen shake and camera
     params: CAMERA,
     // weak: every big event gets only a tiny nudge, you can barely feel it
-    weak: { shakeOffset: 2, shakeRotation: 0.004, explode: 0.1, hurt: 0.2, bossSlam: 0.2, bossDown: 0.3, fireKick: 0.5, kickMax: 1, zoomKick: 0.25, bossDownZoomKick: 0.1 }, // zoomKick .25 is the shipped game's value: a scale of about 1.007, almost invisible
+    weak: { shakeOffset: 2, shakeRotation: 0.004, explode: 0.1, hurt: 0.2, bossSlam: 0.2, bossDown: 0.3, fireKick: 0.5, kickMax: 1, zoomKick: 0.25, bossDownZoomKick: 0.1, bossEnterZoom: -0.01, bossLandTrauma: 0.15, bossLandZoomKick: 0.1 }, // zoomKick .25 is the shipped game's value: a scale of about 1.007, almost invisible
     // over: the syllabus's "common mistake" demo. Every hit shakes, every smash shakes, and it stacks, so the screen wobbles from start to finish; the zoom hits its cap (scale 1.064) and the damping is low, so it bounces several times
     over: { smashTrauma: 0.15, hitTrauma: 0.3, fireKick: 6, kickCooldown: 0, kickMax: 12, zoomKick: 3, zoomDamping: 4 },
   },

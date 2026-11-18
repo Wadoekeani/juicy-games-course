@@ -39,6 +39,7 @@ export function spawnBoss(wave) {
   boss.jumpY = 0;
   boss.air = false;
   waves.boss = boss;
+  emit('bossEnter', boss); // the boss starts falling from the sky: the visual effects listen for this (camera zooms out)
   return boss;
 }
 
