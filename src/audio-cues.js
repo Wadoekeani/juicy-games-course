@@ -113,3 +113,14 @@ export function gameOver() {
   [392, 330, 262, 196].forEach((f, i) => tone('sawtooth', f, f * 0.97, 0.4, 0.2, i * 0.16));
   noise(0.8, 0.3, 'lowpass', 2500, 100);
 }
+
+// Lesson 7 homework solution: the "high crackle" layer of the explosion, stacked on top of boom (the low thump).
+// A string of short high-frequency noise bursts (crackle) spread over 0.35 seconds, getting quieter toward the end; plus a few glass-breaking high notes.
+// The two layers use different frequencies, so stacked together they don't mask each other: the low one gives "weight", the high one gives "shatter", and small speakers can play the high one.
+export function crackle(count = 7) {
+  for (let i = 0; i < count; i++) {
+    const delay = lookRandom(0, 0.35);
+    noise(0.03, 0.25 * (1 - delay), 'highpass', lookRandom(3000, 6000), 9000, 1, delay, lookRandom(0, 1));
+  }
+  [2400, 3100, 3900].forEach((f, i) => tone('square', f * lookRandom(0.95, 1.05), f * 0.7, 0.06, 0.04, 0.02 + i * 0.05));
+}

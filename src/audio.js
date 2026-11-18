@@ -33,7 +33,7 @@ export const SOUND = {
   maxVoices: 8, // max sounds playing at once; when full, new ones don't play (the shipped game has no cap, the tutorial edition adds one; Infinity = no limit)
   neverDrop: ['hurt', 'death', 'levelUp', 'bossWarning', 'bossDown'], // these sounds are too important, they play even when the voices are full: bitten, death, level up, boss
   // minimum seconds before the same sound can play again. One swing can hit ten fruit at once; without this limit they pile up into a hum (same as shipped; ignite was added in the tutorial edition)
-  gap: { hit: 0.03, pop: 0.028, splat: 0.04, crit: 0.06, boom: 0.06, land: 0.05, pick: 0.03, wall: 0.07, ignite: 0.25 },
+  gap: { hit: 0.03, pop: 0.028, splat: 0.04, crit: 0.06, boom: 0.06, land: 0.05, pick: 0.03, wall: 0.07, ignite: 0.25, crackle: 0.06 },
   splatSize: 15, // fruit radius / this number = "size": the bigger the fruit, the longer the splat sound (strawberry 1, boss 5.5)
 };
 
@@ -121,7 +121,11 @@ on('kill', (fruit) => {
 });
 
 on('ignite', () => play('ignite', 0.35, cue.ignite));
-on('explode', () => play('boom', 0.5, () => cue.boom(1)));
+// Homework solution: the cherry explosion layers two sounds. The low boom gives weight, the high crackle gives detail, played together
+on('explode', () => {
+  play('boom', 0.5, () => cue.boom(1));
+  play('crackle', 0.4, cue.crackle);
+});
 on('hurt', () => play('hurt', 0.35, cue.hurt));
 on('death', () => play('death', 0.8, cue.gameOver));
 on('pickup', (gem) => {
