@@ -1,7 +1,9 @@
 // Long run: seed 11, autopilot for 5 minutes (never dies), prints wave, score, fruit smashed, level, and boss kills.
+// Env var JUICE: off = all juice toggles off (result must match start bit for bit), on or unset = defaults, weak / good / over = apply that preset from dev/presets.js.
 // Usage and environment variables: see dev/README.md
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const PORT = process.env.PORT || 5810;
+const JUICE = process.env.JUICE || 'on';
 const OUT = process.argv[2] || require('os').tmpdir(); // where to save screenshots
 (async () => {
   const browser = await chromium.launch();
@@ -11,8 +13,11 @@ const OUT = process.argv[2] || require('os').tmpdir(); // where to save screensh
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('http://127.0.0.1:' + PORT + '/?seed=11', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.game && window.game.startRun);
-  const report = await page.evaluate(() => {
+  const report = await page.evaluate(async (juiceMode) => {
     const g = window.game;
+    // set the toggles before the run starts (presets.js is explained in dev/README.md)
+    if (juiceMode === 'off') for (const key of Object.keys(g.juice)) g.juice[key] = false;
+    else if (juiceMode !== 'on') (await import('/dev/presets.js')).applyPreset(juiceMode);
     g.startRun();
     const STEP = 1 / 120;
     const out = { samples: [], maxFruits: 0, maxGems: 0, nan: null, levelUps: 0, picked: [], maxSpeed: 0, fireSteps: 0 };
@@ -36,8 +41,9 @@ const OUT = process.argv[2] || require('os').tmpdir(); // where to save screensh
     out.msPerStep = (performance.now() - t0) / (120 * 300);
     out.final = { wave: g.waves.number, score: g.score.points, smashed: g.score.smashed, level: g.blender.level, bestCombo: g.score.bestCombo, balls: g.balls.length, bossKills: g.waves.bossKills };
     out.maxSpeed = Math.round(out.maxSpeed);
+    out.juice = { mode: juiceMode, ...g.juice };
     return out;
-  });
+  }, JUICE);
   await page.waitForTimeout(500);
   await page.screenshot({ path: OUT + '/5-longrun.png' });
   console.log(JSON.stringify({ ...report, picked: report.picked.join(','), errors }, null, 1));
