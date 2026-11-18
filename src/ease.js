@@ -20,6 +20,7 @@ export const EASE = {
   release: 0.2, // how long it takes to spring back to normal size after the windup (added in the tutorial edition, seconds)
   gemAccel: 2600, // acceleration flying toward the blender, units/second² (shipped: 2600)
   gemMaxSpeed: 1500, // gem flight speed limit, units/second (shipped: 1500)
+  vacuumGap: 0.02, // Homework "vacuum everything": how many seconds later each gem sets off than the one before it (the one a bit closer to the blender) (added in the tutorial edition)
 
   fallHeight: 640, // how high in the sky a fruit starts when it appears, the fall height is progress² × this number (shipped: 640)
   shadowStart: 0.25, // on appearing the shadow is only this many times its normal size, growing to 1x on landing (shipped: 0.25)

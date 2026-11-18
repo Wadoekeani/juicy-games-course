@@ -40,6 +40,7 @@ function newGem(kind, x, y, value, color) {
     age: 0, // how long since it dropped
     pull: null, // seconds since it started being pulled; null means not pulled yet
     speed: 0, // how fast it flies when pulled
+    callAt: Infinity, // the time "vacuum everything" calls it: it starts flying when its age reaches this number (Infinity means nobody called it)
   };
 }
 
@@ -58,6 +59,16 @@ export function updateGems(dt) {
   }
 }
 
+// Homework solution: vacuum everything. All gems on screen leave earlier the closer they are to the blender, flying over one after another.
+// How: no separate flight code, we just schedule "start being pulled in N seconds" for each gem, and moveGem does the rest.
+export function vacuumGems() {
+  const distance = (gem) => Math.hypot(blender.x - gem.x, blender.y - gem.y);
+  const nearestFirst = [...gems].sort((a, b) => distance(a) - distance(b));
+  nearestFirst.forEach((gem, rank) => {
+    gem.callAt = gem.age + rank * EASE.vacuumGap;
+  });
+}
+
 // One frame of movement: bounce -> decide whether to start the pull -> slide or fly
 function moveGem(gem, dt) {
   gem.age += dt;
@@ -67,7 +78,7 @@ function moveGem(gem, dt) {
   const dy = blender.y - gem.y;
   const distance = Math.hypot(dx, dy) || 1;
   const near = distance < EASE.magnetRange;
-  if (gem.pull === null && gem.age > EASE.firstPull && (near || gem.age > EASE.autoPull)) gem.pull = 0;
+  if (gem.pull === null && gem.age > EASE.firstPull && (near || gem.age > EASE.autoPull || gem.age >= gem.callAt)) gem.pull = 0;
 
   if (gem.pull === null) {
     const friction = Math.exp(-EASE.gemFriction * dt); // slides on the ground, slower and slower

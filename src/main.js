@@ -4,14 +4,14 @@
 // That way the flail feels the same on every computer.
 
 import { ctx, beginFrame } from './screen.js';
-import { clearInput, target } from './input.js';
+import { clearInput, takeKey, target } from './input.js';
 import { setSeed } from './util.js';
 import { juice } from './juice.js';
 import { drawArena } from './arena.js';
 import { blender, resetBlender, updateBlender, drawBlender, heal } from './blender.js';
 import { balls, resetFlail, syncBalls, updateFlail, drawFlail } from './flail.js';
 import { fruits, updateFruits, drawFruits } from './fruits.js';
-import { gems, updateGems, drawGems } from './gems.js';
+import { gems, updateGems, drawGems, vacuumGems } from './gems.js';
 import { waves, resetWaves, updateWaves } from './waves.js';
 import { score, resetScore, updateScore, loadBest, saveBest } from './score.js';
 import { resetUpgrades, rollChoices, applyUpgrade } from './upgrades.js';
@@ -101,6 +101,8 @@ function frame(now) {
     if (picked) chooseUpgrade(picked);
   } else if (state === 'over' && gameOverWantsRestart()) startRun();
 
+  if (state === 'playing' && takeKey() === 'KeyV') vacuumGems(); // Lesson 2 homework: press V to vacuum everything
+
   if (state === 'playing') {
     accumulator += elapsed;
     let steps = 0;
@@ -160,5 +162,6 @@ window.game = {
   },
   startRun,
   step,
+  vacuumGems,
   chooseUpgrade,
 };

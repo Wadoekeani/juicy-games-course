@@ -50,6 +50,7 @@ const LESSONS = [
       release: 0.2,
       gemAccel: 2600,
       gemMaxSpeed: 1500,
+      vacuumGap: 0.02,
       fallHeight: 640,
       shadowStart: 0.25,
       ringFar: 1.7,
