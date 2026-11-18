@@ -23,6 +23,7 @@ export const HITSTOP = {
   stopBase: 0.02, // a heavy hit's stop starts here and damage adds to it (shipped: .02; syllabus: 20 ms); a cooldown can still cut it to 30%
   stopPerDamage: 0.0025, // extra seconds of stop per point of damage (shipped: .012 × strength × fruit radius / 16; the tutorial edition uses damage directly, so it reads more easily)
   stopMax: 0.07, // longest stop a hit can get (shipped: .07; syllabus: 70 ms); bites and the boss have their own, longer ones
+  igniteStop: 0.12, // Homework: the first hit after the ball ignites stops this long, so the player knows "double damage" has kicked in (added in the tutorial edition)
   lightStop: 0, // seconds an ordinary hit stops: 0 = no stop (the shipped game doesn't stop; the over preset uses it to show "stop on every hit")
 
   // Cooldown: one swing can smash ten fruit at once, and stopping for each one turns the game into a slideshow
@@ -59,10 +60,10 @@ export const HITSTOP = {
 };
 
 // Time and screen flash state (everything counts down in real time). Test tools read it from here too
-export const hitstop = { freeze: 0, cooldown: 0, slow: 1, slowTarget: 1, slowHold: 0, flash: 0, flashColor: '#fff' };
+export const hitstop = { freeze: 0, cooldown: 0, slow: 1, slowTarget: 1, slowHold: 0, flash: 0, flashColor: '#fff', igniteReady: false };
 
 export function resetHitstop() {
-  Object.assign(hitstop, { freeze: 0, cooldown: 0, slow: 1, slowTarget: 1, slowHold: 0, flash: 0 });
+  Object.assign(hitstop, { freeze: 0, cooldown: 0, slow: 1, slowTarget: 1, slowHold: 0, flash: 0, igniteReady: false });
 }
 
 // Stop for the given number of seconds. During cooldown, stop only 30% as long; if already stopped, keep the longer one instead of adding
@@ -132,7 +133,16 @@ on('hit', (fruit, damage, info) => {
   fruit.flash = HITSTOP.whiteTime;
   const heavy = info.cause === 'ball' && (info.onFire || info.critical || fruit.type.boss);
   if (!heavy) return stop(HITSTOP.lightStop);
+  if (info.onFire && hitstop.igniteReady) {
+    hitstop.igniteReady = false; // Homework: the first hit after igniting stops longer, and ignores cooldown
+    return stop(HITSTOP.igniteStop, true);
+  }
   stop(clamp(HITSTOP.stopBase + damage * HITSTOP.stopPerDamage, HITSTOP.stopBase, HITSTOP.stopMax)); // the higher the damage, the longer the stop
+});
+
+// The ball just passed the ignite speed: note it down, the next "hit while on fire" is the first one
+on('ignite', () => {
+  hitstop.igniteReady = true;
 });
 
 on('kill', (fruit) => {
