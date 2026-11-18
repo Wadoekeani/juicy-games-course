@@ -65,6 +65,7 @@ export function spawnFruit(typeName, x, y, wave, options = {}) {
     sq: 0, // how squashed it is, positive is flat and wide, negative is stretched, 0 is the original shape (for drawing, gameplay must not read it)
     sqv: 0, // rate of change of sq, like a spring's velocity (for drawing)
     walkPhase: lookRandom(0, TAU), // rhythm of the side-to-side walking sway, different for each fruit (for drawing; don't mix it up with the wobble above that gameplay uses)
+    flash: 0, // turns white when hit, seconds remaining (for drawing, counts down in simulation time)
     spin: 0, // angle spun out when knocked flying, goes back to 0 after landing (for drawing)
     pulsePhase: 0, // pulse phase of a cherry about to explode (for drawing)
     grace: options.grace ?? 0, // just landed or just finished a bite: it doesn't bite during this time

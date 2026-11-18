@@ -20,7 +20,7 @@ import { updateStretch } from './stretch.js';
 import { updateWobble } from './wobble.js';
 import { updateCherryPulse } from './cherry.js';
 import { camera, resetCamera, updateCamera, updateCameraClock, beginCamera, endCamera } from './camera.js';
-import { hitstop, resetHitstop, updateHitstop } from './hitstop.js';
+import { hitstop, resetHitstop, updateHitstop, updateHitFlash } from './hitstop.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -56,6 +56,7 @@ function step(dt) {
   updateWaves(dt);
   updateFruits(dt);
   updateSquash(dt);
+  updateHitFlash(dt); // the white of a hit counts down in simulation time: it freezes during hit stop
   updateWobble(dt);
   updateCherryPulse(dt);
   updateGems(dt);

@@ -2,6 +2,7 @@
 
 import { INK, LEAF, BERRY, makeSprite, drawSprite, roundBody, circlePath, starPath, inked, gloss, outlineWidth } from './art.js';
 import { TAU } from './util.js';
+import { juice } from './juice.js';
 import { pupilOffset, isKnockedOut, drawKnockedOutEyes } from './face.js';
 
 function strawberry(ctx, r) {
@@ -168,6 +169,7 @@ const LOOKS = {
 };
 
 const sprites = {};
+const whiteSprites = {};
 
 function spriteFor(type) {
   if (!sprites[type.name]) {
@@ -176,6 +178,21 @@ function spriteFor(type) {
     sprites[type.name] = makeSprite(look.width * r, look.height * r, (ctx) => look.draw(ctx, r));
   }
   return sprites[type.name];
+}
+
+// All-white silhouette: draw the original look first, then use source-atop to turn every color white, keeping the shape (the alpha)
+function whiteSpriteFor(type) {
+  if (!whiteSprites[type.name]) {
+    const look = LOOKS[type.name];
+    const r = type.radius;
+    whiteSprites[type.name] = makeSprite(look.width * r, look.height * r, (ctx) => {
+      look.draw(ctx, r);
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-look.width * r, -look.height * r, look.width * r * 2, look.height * r * 2);
+    });
+  }
+  return whiteSprites[type.name];
 }
 
 // scale: shadow scale (changes when a fruit falls or the boss jumps, normally 1)
@@ -189,6 +206,10 @@ export function drawFruitShadow(ctx, fruit, scale = 1) {
 
 // lookAt: who the pupils stare at (the blender)
 export function drawFruit(ctx, fruit, lookAt) {
+  if (juice.hitstop && fruit.flash > 0) {
+    drawSprite(ctx, whiteSpriteFor(fruit.type), fruit.x, fruit.y); // the frames when it's hit: the whole fruit is white, no face drawn
+    return;
+  }
   drawSprite(ctx, spriteFor(fruit.type), fruit.x, fruit.y);
   drawFace(ctx, fruit, lookAt);
 }

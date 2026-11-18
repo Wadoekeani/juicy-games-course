@@ -9,10 +9,14 @@
 //
 // This whole module uses no randomness and changes no gameplay values.
 
+import { fruits } from './fruits.js';
+import { on } from './events.js';
 import { juice } from './juice.js';
 
 // -- Tuning: one value per line; (shipped: X) is the value in the shipped game --
 export const HITSTOP = {
+  whiteTime: 0.09, // seconds a hit fruit stays fully white, about 5 frames (shipped: .09)
+
   // Cooldown: one swing can smash ten fruit at once, and stopping for each one turns the game into a slideshow
   cooldown: 0.14, // for this many seconds from the start of the latest stop (frozen time counts too), another stop only lasts cooldownScale times as long (shipped: .14); 0 = no cooldown
   cooldownScale: 0.3, // a stop during cooldown lasts only this fraction of the normal one (shipped: .3)
@@ -57,3 +61,17 @@ export function updateHitstop(elapsed) {
 
   return ((elapsed - frozen) / elapsed) * hitstop.slow || 0;
 }
+
+// Called every simulation step: the white of a hit fruit counts down in simulation time, so it freezes during hit stop
+export function updateHitFlash(dt) {
+  if (!juice.hitstop) return;
+  for (const fruit of fruits) fruit.flash = Math.max(0, fruit.flash - dt);
+}
+
+// -- Listening for events --
+// The first line of every handler checks juice.hitstop and does nothing if it's off.
+
+// Any hit turns the fruit fully white (ball, wall, another fruit, an explosion)
+on('hit', (fruit) => {
+  if (juice.hitstop) fruit.flash = HITSTOP.whiteTime;
+});
