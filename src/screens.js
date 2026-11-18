@@ -1,6 +1,7 @@
 // The three screens drawn over the game: start, level-up pick one of three, results.
 // The dry version: everything appears and disappears directly, with no entrance animation at all.
 // Easing version (juice.ease): the three level-up cards pop up one after another from below.
+// UI version (juice.ui): the level-up screen pauses for a moment first, the background slowly dims, the title pops in, and after picking, the chosen card flies to the blender and the others fall off screen.
 
 import { WIDTH, HEIGHT } from './arena.js';
 import { INK, PAPER, PURPLE, BERRY, CITRUS, FONT, BODY_FONT, drawText, drawSprite, heartPath } from './art.js';
@@ -9,13 +10,15 @@ import { level } from './upgrades.js';
 import { ballSprite } from './flail.js';
 import { TAU } from './util.js';
 import { juice } from './juice.js';
-import { dealPose } from './ease.js';
+import { dealPose, easeOutBack } from './ease.js';
+import { openPose, levelUpExit, beginExit, exitPose, exitDim } from './levelup-fx.js';
+import { burstConfetti, CONFETTI } from './confetti.js';
 
 const CX = WIDTH / 2;
 const CY = HEIGHT / 2;
 
-function dim(ctx) {
-  ctx.fillStyle = 'rgba(42, 20, 56, 0.62)';
+function dim(ctx, strength = 1) {
+  ctx.fillStyle = `rgba(42, 20, 56, ${0.62 * strength})`; // strength: 0 is fully bright, 1 is fully dark (used for the slow dimming of the level-up screen)
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
@@ -80,6 +83,7 @@ let openTime = 0;
 
 export function openLevelUpScreen() {
   openTime = 0;
+  if (juice.ui) burstConfetti(CONFETTI.levelUpCount); // level-up confetti
 }
 
 export function updateLevelUpScreen(dt) {
@@ -87,28 +91,65 @@ export function updateLevelUpScreen(dt) {
 }
 
 export function drawLevelUp(ctx, choices) {
-  dim(ctx);
-  drawText(ctx, 'Level Up!', CX, 190, 58, CITRUS);
+  const open = openPose(openTime);
+  dim(ctx, juice.ui ? open.dim : 1);
+  drawLevelUpTitle(ctx, open);
   choices.forEach((upgrade, index) => {
+    const pose = entrancePose(index, open);
     ctx.save();
-    if (juice.ease && !placeCard(ctx, cardBox(index), dealPose(index, openTime))) {
-      ctx.restore();
-      return; // not its turn yet
-    }
-    drawCard(ctx, upgrade, index);
+    if (pose && placeCard(ctx, cardBox(index), pose)) drawCard(ctx, upgrade, index);
     ctx.restore();
   });
 }
+
+// The "Level Up!" title: in the UI version it pops in after the hit stop (easeOutBack), and nothing is drawn before that
+function drawLevelUpTitle(ctx, open) {
+  if (!juice.ui) return drawText(ctx, 'Level Up!', CX, 190, 58, CITRUS);
+  if (open.title < 0) return;
+  const pop = easeOutBack(open.title);
+  ctx.save();
+  ctx.translate(CX, 190);
+  ctx.scale(pop, pop);
+  drawText(ctx, 'Level Up!', 0, 0, 58, CITRUS);
+  ctx.restore();
+}
+
+// The pose of card number index right now. Returns null if it's not its turn yet and there's nothing to draw
+function entrancePose(index, open) {
+  if (juice.ui && open.cardTime < 0) return null;
+  if (!juice.ease) return STILL;
+  return dealPose(index, juice.ui ? open.cardTime : openTime);
+}
+
+const STILL = { y: 0, rotate: 0, scale: 1, alpha: 1 }; // no easing: the cards sit directly at their final position
 
 // Move the canvas to the card's "current position, angle and size": rotate and scale around the card's center. Returns false if it's invisible and there's nothing to draw
 function placeCard(ctx, box, pose) {
   if (pose.alpha <= 0) return false;
   ctx.globalAlpha = pose.alpha;
-  ctx.translate(box.x + box.width / 2, box.y + box.height / 2 + pose.y);
+  ctx.translate(box.x + box.width / 2 + (pose.x ?? 0), box.y + box.height / 2 + pose.y);
   ctx.rotate(pose.rotate);
   ctx.scale(pose.scale, pose.scale);
   ctx.translate(-(box.x + box.width / 2), -(box.y + box.height / 2));
   return true;
+}
+
+// The exit after picking: the chosen card flies to the blender, the others fall off screen, the background comes back to bright. Drawn over the game that has already resumed
+export function startLevelUpExit(choices, picked) {
+  if (juice.ui) beginExit(choices, choices.indexOf(picked), openPose(openTime).dim);
+}
+
+export function drawLevelUpExit(ctx) {
+  const exit = levelUpExit();
+  if (!exit) return;
+  dim(ctx, exitDim());
+  const order = exit.cards.map((_, i) => i).sort((a, b) => (a === exit.chosen) - (b === exit.chosen)); // draw the chosen one last, stacked on top
+  for (const index of order) {
+    const box = cardBox(index);
+    ctx.save();
+    if (placeCard(ctx, box, exitPose(index, { x: box.x + box.width / 2, y: box.y + box.height / 2 }))) drawCard(ctx, exit.cards[index], index);
+    ctx.restore();
+  }
 }
 
 function drawCard(ctx, upgrade, index) {
@@ -249,6 +290,11 @@ function drawIcon(ctx, id, x, y) {
 
 // Which card was clicked, or 1 / 2 / 3 pressed. Returns the chosen card, or null if none was chosen.
 export function pickCard(choices) {
+  if (juice.ui && openPose(openTime).cardTime < 0) {
+    takeClick(); // the cards haven't appeared yet: clicks and keys in this time are thrown away, so a stray click in combat doesn't pick a card you can't see
+    takeKey();
+    return null;
+  }
   const click = takeClick();
   if (click) {
     for (let i = 0; i < choices.length; i++) {

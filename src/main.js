@@ -28,7 +28,7 @@ import { resetParticles, updateParticles, drawParticles, particles } from './par
 import { startAudio, playStart, updateWhoosh } from './audio.js';
 import { drawHud } from './hud.js';
 import { resetUi, stepUi, updateUi, drawUiWorld, drawUiScreen, uiState } from './ui.js';
-import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
+import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, startLevelUpExit, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
 
 const STEP = 1 / 120;
@@ -136,7 +136,10 @@ function frame(now) {
   else if (state === 'levelUp') {
     updateLevelUpScreen(elapsed);
     const picked = pickCard(choices);
-    if (picked) chooseUpgrade(picked);
+    if (picked) {
+      startLevelUpExit(choices, picked); // the chosen card flies to the blender and the others fall off screen: the animation plays on top of the game, the game doesn't wait for it and resumes right away
+      chooseUpgrade(picked);
+    }
   } else if (state === 'dying') {
     deathClock += elapsed;
     if (deathClock >= HITSTOP.deathDelay) state = 'over';
