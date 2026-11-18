@@ -17,6 +17,7 @@ import { FACE } from '../src/face.js';
 import { WOBBLE } from '../src/wobble.js';
 import { CHERRY } from '../src/cherry.js';
 import { CAMERA } from '../src/camera.js';
+import { HITSTOP } from '../src/hitstop.js';
 
 // weak and over only list the values to change. If a lesson has several tuning objects, register one entry for each (same lesson).
 const LESSONS = [
@@ -103,6 +104,14 @@ const LESSONS = [
     weak: { shakeOffset: 2, shakeRotation: 0.004, explode: 0.1, hurt: 0.2, bossSlam: 0.2, bossDown: 0.3, fireKick: 0.5, kickMax: 1, zoomKick: 0.25, bossDownZoomKick: 0.1, bossEnterZoom: -0.01, bossLandTrauma: 0.15, bossLandZoomKick: 0.1 }, // zoomKick .25 is the shipped game's value: a scale of about 1.007, almost invisible
     // over: the syllabus's "common mistake" demo. Every hit shakes, every smash shakes, and it stacks, so the screen wobbles from start to finish; the zoom hits its cap (scale 1.064) and the damping is low, so it bounces several times
     over: { smashTrauma: 0.15, hitTrauma: 0.3, fireKick: 6, kickCooldown: 0, kickMax: 12, zoomKick: 3, zoomDamping: 4 },
+  },
+  {
+    lesson: 5, // hit stop and white flash
+    params: HITSTOP,
+    // weak: the white flashes for only two frames, the hit stop is too short to see, getting bitten has almost no slow motion
+    weak: { whiteTime: 0.03, stopBase: 0.008, stopPerDamage: 0.0004, stopMax: 0.015, killStop: 0.01, explodeStop: 0.01, bossSlamStop: 0.01, bossDownStop: 0.04, igniteStop: 0.02, hurtStop: 0.03, hurtSlow: 0.8, hurtSlowTime: 0.1, hurtFlash: 0.15, invincibleAlpha: 0.85 },
+    // over: every hit stops, with no cooldown, every smash stops too, so one swing at ten fruit is a slideshow
+    over: { lightStop: 0.06, cooldown: 0, killRadius: 0, killStop: 0.06, stopBase: 0.06, stopMax: 0.12 },
   },
 ];
 
