@@ -16,6 +16,7 @@ import { score, resetScore, updateScore, loadBest, saveBest } from './score.js';
 import { resetUpgrades, rollChoices, applyUpgrade } from './upgrades.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
+import './debug/monitor.js';
 
 const STEP = 1 / 120;
 const MAX_STEPS_PER_FRAME = 8; // if the computer stalls for too long, give up catching up, otherwise it falls further and further behind
