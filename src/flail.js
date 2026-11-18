@@ -9,6 +9,8 @@ import { stats } from './upgrades.js';
 import { score } from './score.js';
 import { clamp, random01, distanceToSegmentSquared } from './util.js';
 import { emit } from './events.js';
+import { juice } from './juice.js';
+import { stretchBall } from './stretch.js';
 import { INK, makeSprite, drawSprite, roundBody, circlePath, starPath, inked, gloss, outlineWidth } from './art.js';
 
 const DRAG = 0.5; // air drag: fraction of speed lost per second
@@ -33,7 +35,7 @@ export function syncBalls() {
     const angle = balls.length * 2.1;
     const x = blender.x + Math.cos(angle) * 40;
     const y = blender.y + Math.sin(angle) * 40;
-    balls.push({ x, y, previousX: x, previousY: y, speed: 0, onFire: false, scale: CHAIN_SCALES[balls.length] });
+    balls.push({ x, y, previousX: x, previousY: y, speed: 0, onFire: false, scale: CHAIN_SCALES[balls.length], spin: 0 });
   }
   for (const ball of balls) {
     ball.radius = stats.ballRadius;
@@ -237,6 +239,10 @@ export function drawFlail(ctx) {
     ctx.ellipse(ball.x, ball.y + 0.95 * ball.radius, 0.9 * ball.radius, 0.32 * ball.radius, 0, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(42, 20, 56, 0.2)';
     ctx.fill();
-    drawSprite(ctx, ballSprite(), ball.x, ball.y, ball.radius / 19);
+    ctx.save();
+    ctx.translate(ball.x, ball.y); // the ball stretches and spins around its own center, so that's the origin
+    if (juice.squash) stretchBall(ctx, ball);
+    drawSprite(ctx, ballSprite(), 0, 0, ball.radius / 19);
+    ctx.restore();
   }
 }

@@ -16,6 +16,7 @@ import { waves, resetWaves, updateWaves } from './waves.js';
 import { score, resetScore, updateScore, loadBest, saveBest } from './score.js';
 import { resetUpgrades, rollChoices, applyUpgrade } from './upgrades.js';
 import { updateSquash } from './squash.js';
+import { updateStretch } from './stretch.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -45,6 +46,7 @@ function startRun() {
 function step(dt) {
   updateBlender(dt);
   updateFlail(dt);
+  updateStretch(dt); // must come after updateBlender and updateFlail: it uses the speed they just worked out this frame
   updateWaves(dt);
   updateFruits(dt);
   updateSquash(dt);

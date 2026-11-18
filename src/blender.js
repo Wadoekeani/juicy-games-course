@@ -10,6 +10,7 @@ import { knockFruitsAway } from './fruits.js';
 import { INK, PURPLE, CITRUS } from './art.js';
 import { TAU } from './util.js';
 import { emit } from './events.js';
+import { leanBlender, drawLiquid } from './stretch.js';
 
 export const blender = {};
 
@@ -25,6 +26,8 @@ export function resetBlender() {
   blender.y = HEIGHT / 2;
   blender.vx = 0;
   blender.vy = 0;
+  blender.lean = 0; // lean angle (for drawing)
+  blender.clock = 0; // clock for drawing: the bob while running and the liquid waves both read it (advances with the simulation step)
   blender.radius = 12;
   blender.hp = stats.maxHp;
   blender.invincible = 0;
@@ -97,6 +100,18 @@ export function gainXp(amount) {
   }
 }
 
+// The cup's outline: wide at the top, narrow at the bottom, two rounded corners at the base
+function traceCup(ctx) {
+  ctx.beginPath();
+  ctx.moveTo(-14, -24);
+  ctx.lineTo(14, -24);
+  ctx.lineTo(10.64, 3);
+  ctx.quadraticCurveTo(10.08, 6, 8.4, 6);
+  ctx.lineTo(-8.4, 6);
+  ctx.quadraticCurveTo(-10.08, 6, -10.64, 3);
+  ctx.closePath();
+}
+
 export function drawBlender(ctx) {
   ctx.save();
   ctx.translate(blender.x, blender.y);
@@ -114,6 +129,8 @@ export function drawBlender(ctx) {
   ctx.ellipse(0, 22, 17, 6, 0, 0, TAU);
   ctx.fillStyle = 'rgba(42, 20, 56, 0.2)';
   ctx.fill();
+
+  if (juice.squash) leanBlender(ctx); // the ring under its feet doesn't tilt; from here on the whole blender leans together
 
   ctx.lineWidth = 3;
   ctx.strokeStyle = INK;
@@ -143,17 +160,12 @@ export function drawBlender(ctx) {
   ctx.fillStyle = CITRUS;
   ctx.fill();
 
-  // Cup body: wide at the top, narrow at the bottom, two rounded corners at the base
-  ctx.beginPath();
-  ctx.moveTo(-14, -24);
-  ctx.lineTo(14, -24);
-  ctx.lineTo(10.64, 3);
-  ctx.quadraticCurveTo(10.08, 6, 8.4, 6);
-  ctx.lineTo(-8.4, 6);
-  ctx.quadraticCurveTo(-10.08, 6, -10.64, 3);
-  ctx.closePath();
+  // cup body
+  traceCup(ctx);
   ctx.fillStyle = 'rgba(234, 246, 255, 0.85)';
   ctx.fill();
+  if (juice.squash) drawLiquid(ctx, traceCup); // the juice is drawn on the cup's base color, under the outline
+  traceCup(ctx);
   ctx.stroke();
   ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
   ctx.fillRect(-9, -20, 3, 14);
