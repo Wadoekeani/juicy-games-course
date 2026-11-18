@@ -2,6 +2,7 @@
 // Fruit don't walk in from off screen, they drop into the arena from the sky.
 // Every 5th wave is a boss wave: no timer, the wave only changes when the boss goes down.
 
+import { emit } from './events.js';
 import { fruits, spawnFruit } from './fruits.js';
 import { blender, heal } from './blender.js';
 import { stats } from './upgrades.js';
@@ -86,6 +87,7 @@ export function updateWaves(dt) {
 
 function nextWave() {
   waves.number += 1;
+  emit('waveStart', waves.number); // A new wave starts, with the wave number: the sound listens for this
   waves.time = 0;
   waves.eventsDone = 0;
   waves.bossSpawned = false;
