@@ -8,6 +8,7 @@ import { stats } from './upgrades.js';
 import { random, random01, TAU } from './util.js';
 import { drawFruit, drawFruitShadow } from './fruit-art.js';
 import { bossThink, bossDown } from './boss.js';
+import { emit } from './events.js';
 
 export const FRUIT_TYPES = {
   strawberry: { radius: 15, hp: 8, speed: 86, mass: 1, xp: 1, points: 10, gemColor: '#ff3d5e' },
@@ -271,6 +272,7 @@ function bumpFruits() {
 export function hurtFruit(fruit, damage, info) {
   if (fruit.air) return false; // boss is in the air, takes no damage
   if (fruit.dead || fruit.fallTime > 0) return false;
+  emit('hit', fruit, damage, info);
   fruit.hp -= damage;
   if (fruit.hp <= 0) {
     smashFruit(fruit, info.cause);
@@ -282,6 +284,7 @@ export function hurtFruit(fruit, damage, info) {
 export function smashFruit(fruit, cause) {
   if (fruit.dead) return;
   fruit.dead = true; // mark it as smashed; it is removed from the fruits list at the end of this frame
+  emit('kill', fruit, cause);
   countSmash(fruit, cause);
   dropGem(fruit.x, fruit.y, fruit.type.xp, fruit.type.gemColor);
   if (blender.hp < stats.maxHp && random01() < 0.008) dropHeart(fruit.x, fruit.y);

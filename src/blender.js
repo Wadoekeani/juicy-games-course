@@ -7,6 +7,7 @@ import { breakCombo } from './score.js';
 import { knockFruitsAway } from './fruits.js';
 import { INK, PURPLE, CITRUS } from './art.js';
 import { TAU } from './util.js';
+import { emit } from './events.js';
 
 export const blender = {};
 
@@ -52,6 +53,7 @@ export function updateBlender(dt) {
 export function hurtBlender(source) {
   if (blender.invincible > 0 || blender.dead) return;
   blender.hp -= 1;
+  emit('hurt', source);
   blender.invincible = INVINCIBLE_TIME;
   breakCombo();
   knockFruitsAway(blender.x, blender.y); // the moment you're bitten, all the fruit around you get knocked away
@@ -67,6 +69,7 @@ export function gainXp(amount) {
   while (blender.xp >= blender.xpNeeded) {
     blender.xp -= blender.xpNeeded;
     blender.level += 1;
+    emit('levelUp', blender.level);
     blender.xpNeeded = xpToNextLevel(blender.level);
     blender.pendingLevelUps += 1;
   }

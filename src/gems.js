@@ -3,6 +3,7 @@
 
 import { blender, gainXp, heal } from './blender.js';
 import { INK, BERRY, heartPath } from './art.js';
+import { emit } from './events.js';
 
 export const gems = [];
 
@@ -26,6 +27,7 @@ export function updateGems() {
     const gem = gems[i];
     if (Math.hypot(blender.x - gem.x, blender.y - gem.y) > PICKUP_DISTANCE) continue;
     gems.splice(i, 1);
+    emit('pickup', gem);
     if (gem.kind === 'xp') gainXp(gem.value);
     else heal(gem.value);
   }

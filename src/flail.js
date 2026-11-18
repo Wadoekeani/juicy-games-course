@@ -8,6 +8,7 @@ import { fruits, hurtFruit, igniteCherry, shockwave } from './fruits.js';
 import { stats } from './upgrades.js';
 import { score } from './score.js';
 import { clamp, random01, distanceToSegmentSquared } from './util.js';
+import { emit } from './events.js';
 import { INK, makeSprite, drawSprite, roundBody, circlePath, starPath, inked, gloss, outlineWidth } from './art.js';
 
 const DRAG = 0.5; // air drag: fraction of speed lost per second
@@ -45,6 +46,7 @@ export function updateFlail(dt) {
   for (const ball of balls) {
     moveBall(ball, dt);
     ball.speed = Math.hypot(ball.x - ball.previousX, ball.y - ball.previousY) / dt;
+    if (ball.speed >= FIRE_SPEED && !ball.onFire) emit('ignite', ball); // only emit the first time it goes over the threshold
     ball.onFire = ball.speed >= FIRE_SPEED;
 
     for (const fruit of fruits) {
