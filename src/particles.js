@@ -31,7 +31,7 @@ export const PARTICLES = {
   chunkMax: 10, // maximum number of chunks (shipped: 10)
   chunkSpeed: 170, // chunk horizontal starting speed (shipped: 170)
   chunkSpeedPerSize: 30, // extra speed per size step (shipped: 30)
-  chunkSize: 3, // chunk size, then multiplied by a random .5 to 1 (shipped: 3)
+  chunkSize: 4.5, // chunk size, then multiplied by a random .5 to 1 (shipped: 3; in a 1920×1080 video that's only a few pixels and you can't tell it's a chunk, so the tutorial edition makes it bigger; the shipped value goes in the weak preset)
   chunkSizePerSize: 1.6, // extra size per size step (shipped: 1.6)
   chunkUp: [160, 380], // starting speed of chunks bouncing up (shipped: 160-380)
   chunkLife: [0.7, 1.2], // seconds chunks live, fading out over the last 25% (shipped: .7-1.2)

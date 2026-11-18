@@ -23,9 +23,9 @@ export const TRAIL = {
   glowRadius: 1.9, // Glow radius in ball radii (shipped: 1.9)
   sparkRate: 42, // Sparks per second while on fire (shipped: 70% chance per frame, about 42)
   sparkColors: ['#ff9420', '#ffe23f'], // Spark colors, picked at random (shipped: orange or yellow)
-  sparkSpeed: 60, // Speed sparks drift off in random directions (shipped: ±60)
+  sparkSpeed: 120, // Speed sparks drift off in random directions (shipped: ±60; sparks are only two or three pixels long and can't be seen in the video, so the tutorial edition raises it; the shipped value goes in the weak preset)
   sparkLife: [0.15, 0.32], // How many seconds a spark lives (shipped: .15-.32)
-  sparkRadius: [2, 4.5], // Spark thickness (shipped: 2-4.5)
+  sparkRadius: [3, 6], // Spark thickness (shipped: 2-4.5; made bigger in the tutorial edition for the same reason)
   igniteSparks: 14, // How many sparks burst out the moment the ball ignites (added in the tutorial edition, to make it obvious the ball just caught fire)
   igniteSpeed: 320, // Speed of those sparks
 };

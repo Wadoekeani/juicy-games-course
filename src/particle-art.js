@@ -40,7 +40,7 @@ function drawSpark(ctx, p, k) {
   ctx.lineWidth = p.radius;
   ctx.beginPath();
   ctx.moveTo(p.x, p.y);
-  ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035 - 0.5);
+  ctx.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05 - 0.5);
   ctx.stroke();
   ctx.globalAlpha = 1; // restore after use: otherwise the juice drops drawn after the sparks turn translucent too
 }
