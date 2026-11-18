@@ -111,7 +111,7 @@ const LESSONS = [
     // weak: the white flashes for only two frames, the hit stop is too short to see, getting bitten has almost no slow motion
     weak: { whiteTime: 0.03, stopBase: 0.008, stopPerDamage: 0.0004, stopMax: 0.015, killStop: 0.01, explodeStop: 0.01, bossSlamStop: 0.01, bossDownStop: 0.04, igniteStop: 0.02, hurtStop: 0.03, hurtSlow: 0.8, hurtSlowTime: 0.1, hurtFlash: 0.15, invincibleAlpha: 0.85 },
     // over: every hit stops, with no cooldown, every smash stops too, so one swing at ten fruit is a slideshow
-    over: { lightStop: 0.12, cooldown: 0, killRadius: 0, killStop: 0.12, stopBase: 0.1, stopMax: 0.2 },
+    over: { lightStop: 0.2, cooldown: 0, killRadius: 0, killStop: 0.2, stopBase: 0.15, stopMax: 0.3 },
   },
 ];
 
