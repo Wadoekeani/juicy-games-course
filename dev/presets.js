@@ -5,11 +5,18 @@
 //   const { applyPreset } = await import('/dev/presets.js');
 //   applyPreset('over');        // apply over to every registered lesson
 //   applyPreset('weak', 2);     // apply only up to Lesson 2
+//
+// good isn't copied by hand: the moment this file loads, it takes a snapshot of the defaults in each src module, and good is that snapshot.
+// A hand-copied version always drifts away from src. So load it before touching any tuning (the long run and the recording tool both do this).
+// Every preset is "good + the values it changes itself", so applying over after weak leaves no leftover weak values.
 
 import { EASE } from '../src/ease.js';
+import { SQUASH } from '../src/squash.js';
+import { STRETCH } from '../src/stretch.js';
+import { FACE } from '../src/face.js';
+import { WOBBLE } from '../src/wobble.js';
 
-// good lists "every value for this lesson" (same as the defaults in src), so switching from over back to good restores everything.
-// weak and over only list the values to change; anything not listed stays as it is.
+// weak and over only list the values to change. If a lesson has several tuning objects, register one entry for each (same lesson).
 const LESSONS = [
   {
     lesson: 2, // easing
@@ -32,37 +39,6 @@ const LESSONS = [
       dealTilt: 2,
       dealScale: 0.95,
       dealOvershoot: 0,
-    },
-    good: {
-      follow: 22,
-      maxSpeed: 1700,
-      gemPopSpeed: [50, 190],
-      gemPopUp: [170, 300],
-      gemGravity: 900,
-      gemBounce: 0.4,
-      gemFriction: 4,
-      magnetRange: 150,
-      firstPull: 0.3,
-      autoPull: 1.5,
-      windup: 0.15,
-      windupBack: 140,
-      windupScale: 0.6,
-      release: 0.2,
-      gemAccel: 2600,
-      gemMaxSpeed: 1500,
-      vacuumGap: 0.02,
-      fallHeight: 640,
-      shadowStart: 0.25,
-      ringFar: 1.7,
-      ringNear: 1.0,
-      bossJump: 170,
-      bossShadow: 0.3,
-      dealTime: 0.42,
-      dealGap: 0.07,
-      dealRise: 60,
-      dealTilt: 8,
-      dealScale: 0.7,
-      dealOvershoot: 1.70158,
     },
     over: {
       follow: 100, // too fast: it covers 90% in one frame, same as no easing (any higher and it overshoots and jitters)
@@ -87,12 +63,40 @@ const LESSONS = [
       dealOvershoot: 5,
     },
   },
+  {
+    lesson: 3, // squash, stretch and faces: squash
+    params: SQUASH,
+    // the shipped game's value squashes only about 4% per hit, with no bounce back; the course demonstrates the bounce, so the default is bigger
+    weak: { stiffness: 260, damping: 15, hitKick: 5, hitKickPerDamage: 0.15, hitKickMax: 9, slamKick: 16, heavyPower: 0 },
+    over: { stiffness: 3000, damping: 6, limit: 0.8, hitKick: 300, hitKickPerDamage: 6, hitKickMax: 400, slamKick: 500 }, // squashed flat like a pancake, bouncing forever
+  },
+  {
+    lesson: 3, // stretch and lean
+    params: STRETCH,
+    weak: { ballStretchMax: 0.03, ballSpin: 0.1, leanMax: 0.03, bobMax: 0, sloshHeight: 0.005 },
+    over: { ballStretch: 0.0006, ballStretchMax: 1.2, ballSpin: 3, lean: 0.003, leanMax: 1, bobPerSpeed: 0.02, bobMax: 8, sloshHeight: 0.15 }, // ball stretched into a sausage, blender lying on its side
+  },
+  {
+    lesson: 3, // faces
+    params: FACE,
+    weak: { gaze: 0.05, blenderGaze: [0.2, 0.2] },
+    over: { gaze: 1.5, knockedSize: 1.4, knockedLine: 0.3, blenderGaze: [6, 6] }, // pupils bulge out of the eyes (offset bigger than the white's radius)
+  },
+  {
+    lesson: 3, // walk wobble and spin
+    params: WOBBLE,
+    weak: { sway: 0.02, spin: 2 },
+    over: { sway: 0.6, swayRate: 20, spin: 30, settle: 2 }, // like a drunk, spinning nonstop
+  },
 ];
+
+// snapshot the src defaults on load; good is that snapshot
+const GOOD = LESSONS.map((entry) => structuredClone(entry.params));
 
 // name is 'weak', 'good' or 'over'; upTo is the last lesson to apply
 export function applyPreset(name, upTo = Infinity) {
-  for (const entry of LESSONS) {
-    if (entry.lesson > upTo) continue;
-    Object.assign(entry.params, structuredClone(entry[name]));
-  }
+  LESSONS.forEach((entry, i) => {
+    if (entry.lesson > upTo) return;
+    Object.assign(entry.params, structuredClone(GOOD[i]), structuredClone(entry[name] ?? {}));
+  });
 }

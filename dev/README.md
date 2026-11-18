@@ -10,6 +10,6 @@ PORT=5810 PLAYWRIGHT=/path/to/node_modules/playwright node dev/longrun.cjs <scre
 PORT=5810 PLAYWRIGHT=/path/to/node_modules/playwright node dev/events.cjs  <screenshot-dir>  # times per second for each event (needs src/events.js, so Lesson 1 or later)
 ```
 
-`longrun` accepts the environment variable `JUICE=off` (turns off every juice toggle; the result must match start bit for bit) and `JUICE=weak` / `good` / `over` (applies the three tuning presets in `dev/presets.js`); without it you get the default (on). `dev/presets.js` holds three sets of numbers for each lesson: too weak / shipped value / overdone. Load it with `page.evaluate(() => import('/dev/presets.js'))`.
+`longrun` accepts the environment variable `JUICE=off` (turns off every juice toggle; the result must match start bit for bit) and `JUICE=weak` / `good` / `over` (applies the three tuning presets in `dev/presets.js`); without it you get the default (on). `dev/presets.js` holds three sets of numbers for each lesson: too weak / shipped value / overdone (the shipped values aren't copied by hand; a snapshot of the defaults in `src/` is taken at load time). Load it with `page.evaluate(() => import('/dev/presets.js'))`.
 
 `dev/errs.cjs` opens only the home page and prints every console and network error. With the same seed and the same version, the `longrun` numbers are identical bit for bit every time.
