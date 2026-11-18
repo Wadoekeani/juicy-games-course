@@ -12,11 +12,12 @@ export const MIX = {
   volume: 0.62, // master volume of all sounds (shipped: .62; the shipped game has a separate channel for music)
   master: 0.9, // the final master volume (shipped: .9)
   compressor: { threshold: -15, knee: 12, ratio: 4, attack: 0.004, release: 0.14 }, // glues the volume together (same as shipped)
+  lanes: 32, // number of mixing "lanes" (see makeLanes). If more sound nodes play at once than twice the lane count, the recorded track can come out slightly different each time
   limiter: { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.08 }, // a fast, very hard compressor used as a limiter: a pile of sounds won't distort (same as shipped)
 };
 
 // which AudioContext we use and what time it is now. null until useAudio is called: every sound stays silent
-export const engine = { context: null, now: null, out: null, noise: null, whoosh: null, custom: false, last: {}, voices: [] };
+export const engine = { context: null, now: null, out: null, noise: null, whoosh: null, custom: false, last: {}, voices: [], lanes: [], nextLane: 1 };
 
 // swap in your own context and clock. Normally called with no arguments: use the page's AudioContext, and time is the context's time
 export function useAudio({ context = new AudioContext(), now = () => context.currentTime } = {}) {
@@ -35,8 +36,38 @@ export function useAudio({ context = new AudioContext(), now = () => context.cur
   engine.out = context.createGain();
   engine.out.gain.value = MIX.volume;
   engine.out.connect(master);
+  makeLanes(context, engine.out);
   engine.noise = makeNoiseBuffer(context);
   engine.whoosh = makeWhoosh(context);
+}
+
+// Why "lanes": Web Audio adds up sounds connected to the same node, but with 3 or more connected, the order of adding isn't fixed.
+// Adding floats in a different order changes the last digit, so the same recording would never produce a bit-identical track twice.
+// The fix: each sound takes its own lane in turn, and the lanes are added pairwise all the way down (each node adds at most 2 inputs, and adding two numbers doesn't depend on order).
+function makeLanes(context, destination) {
+  engine.lanes = [];
+  engine.nextLane = 1; // lane 0 is kept for the whoosh
+  let sum = null;
+  for (let i = 0; i < MIX.lanes; i++) {
+    const lane = context.createGain();
+    engine.lanes.push(lane);
+    if (!sum) {
+      sum = lane;
+      continue;
+    }
+    const merged = context.createGain();
+    sum.connect(merged);
+    lane.connect(merged);
+    sum = merged;
+  }
+  sum.connect(destination);
+}
+
+// which lane the next sound uses (round robin, skipping the whoosh lane)
+function takeLane() {
+  const lane = engine.lanes[engine.nextLane];
+  engine.nextLane = (engine.nextLane % (MIX.lanes - 1)) + 1;
+  return lane;
 }
 
 function makeCompressor(setting) {
@@ -59,7 +90,7 @@ function makeNoiseBuffer(context) {
 
 // one note: pitch slides from f0 to f1 over dur seconds. Volume rises to vol within 5 ms, then decays exponentially to almost silent. delay is "start this many seconds later"
 export function tone(type, f0, f1, dur, vol, delay = 0) {
-  const { context, out } = engine;
+  const { context } = engine;
   const at = engine.now() + delay;
   const osc = context.createOscillator();
   const gain = context.createGain();
@@ -70,7 +101,7 @@ export function tone(type, f0, f1, dur, vol, delay = 0) {
   gain.gain.linearRampToValueAtTime(vol, at + 0.005);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
   osc.connect(gain);
-  gain.connect(out);
+  gain.connect(takeLane());
   osc.start(at);
   osc.stop(at + dur + 0.03);
 }
@@ -78,7 +109,7 @@ export function tone(type, f0, f1, dur, vol, delay = 0) {
 // a burst of noise: filter type filter ('lowpass', 'bandpass', 'highpass'), frequency slides from f0 to f1.
 // offset is where in the noise to start playing (different each time, so two hits never sound identical)
 export function noise(dur, vol, filter, f0, f1, q = 1, delay = 0, offset = 0) {
-  const { context, out } = engine;
+  const { context } = engine;
   const at = engine.now() + delay;
   const source = context.createBufferSource();
   const biquad = context.createBiquadFilter();
@@ -93,7 +124,7 @@ export function noise(dur, vol, filter, f0, f1, q = 1, delay = 0, offset = 0) {
   gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
   source.connect(biquad);
   biquad.connect(gain);
-  gain.connect(out);
+  gain.connect(takeLane());
   source.start(at, offset);
   source.stop(at + dur + 0.03);
 }
@@ -111,7 +142,7 @@ function makeWhoosh(context) {
   gain.gain.value = 0;
   source.connect(filter);
   filter.connect(gain);
-  gain.connect(engine.out);
+  gain.connect(engine.lanes[0]);
   source.start(0);
   return { filter, gain };
 }
