@@ -11,6 +11,7 @@ import { bossThink, bossDown } from './boss.js';
 import { emit } from './events.js';
 import { juice } from './juice.js';
 import { fruitLift, shadowScale, drawLandingRing } from './fall.js';
+import { squashScale } from './squash.js';
 
 export const FRUIT_TYPES = {
   strawberry: { radius: 15, hp: 8, speed: 86, mass: 1, xp: 1, points: 10, gemColor: '#ff3d5e' },
@@ -59,6 +60,8 @@ export function spawnFruit(typeName, x, y, wave, options = {}) {
     fallTime: options.fallTime ?? 0.62, // time falling from the sky, during which it can't be hit and doesn't bite
     fallMax: options.fallTime ?? 0.62, // how long it falls at the start (drawing needs it to compute "how far it has fallen")
     jump: 0, // boss jump progress 0 to 1, 0 means not jumping (for drawing)
+    sq: 0, // how squashed it is, positive is flat and wide, negative is stretched, 0 is the original shape (for drawing, gameplay must not read it)
+    sqv: 0, // rate of change of sq, like a spring's velocity (for drawing)
     grace: options.grace ?? 0, // just landed or just finished a bite: it doesn't bite during this time
     hitCooldown: 0, // after being hit by the ball, how long before it can be hit again
     bumpCooldown: 0, // after being bumped by another fruit, how long before it can be bumped again
@@ -393,6 +396,12 @@ export function drawFruits(ctx) {
     if (!visible(fruit)) continue;
     ctx.save();
     if (juice.ease) ctx.translate(0, -fruitLift(fruit));
+    if (juice.squash) {
+      const [sx, sy] = squashScale(fruit);
+      ctx.translate(fruit.x, fruit.y); // transform around the fruit's center, or it would shrink off to the side
+      ctx.scale(sx, sy);
+      ctx.translate(-fruit.x, -fruit.y);
+    }
     drawFruit(ctx, fruit);
     ctx.restore();
   }

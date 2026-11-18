@@ -8,6 +8,7 @@ import { waves } from './waves.js';
 import { dropHeart } from './gems.js';
 import { ARENA, WIDTH, HEIGHT } from './arena.js';
 import { clamp, random, TAU } from './util.js';
+import { emit } from './events.js';
 
 export const BOSS_NAME = 'Mega Melon';
 
@@ -90,6 +91,7 @@ export function bossThink(boss, dt) {
 
 // Landing: hurts you, pushes nearby fruit away, sprays three melon slices
 function slam(boss) {
+  emit('bossSlam', boss); // carries the boss itself: the visual effects listen for this (squash, the shake after, dust)
   if (Math.hypot(blender.x - boss.x, blender.y - boss.y) < SLAM_RADIUS + blender.radius - 12) hurtBlender(boss);
 
   for (const fruit of fruits) {
