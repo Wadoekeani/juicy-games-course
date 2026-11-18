@@ -13,6 +13,7 @@ import { juice } from './juice.js';
 import { fruitLift, shadowScale, drawLandingRing } from './fall.js';
 import { squashScale } from './squash.js';
 import { tiltOf } from './wobble.js';
+import { pulseScale } from './cherry.js';
 
 export const FRUIT_TYPES = {
   strawberry: { radius: 15, hp: 8, speed: 86, mass: 1, xp: 1, points: 10, gemColor: '#ff3d5e' },
@@ -65,6 +66,7 @@ export function spawnFruit(typeName, x, y, wave, options = {}) {
     sqv: 0, // rate of change of sq, like a spring's velocity (for drawing)
     walkPhase: lookRandom(0, TAU), // rhythm of the side-to-side walking sway, different for each fruit (for drawing; don't mix it up with the wobble above that gameplay uses)
     spin: 0, // angle spun out when knocked flying, goes back to 0 after landing (for drawing)
+    pulsePhase: 0, // pulse phase of a cherry about to explode (for drawing)
     grace: options.grace ?? 0, // just landed or just finished a bite: it doesn't bite during this time
     hitCooldown: 0, // after being hit by the ball, how long before it can be hit again
     bumpCooldown: 0, // after being bumped by another fruit, how long before it can be bumped again
@@ -403,7 +405,8 @@ export function drawFruits(ctx) {
       const [sx, sy] = squashScale(fruit);
       ctx.translate(fruit.x, fruit.y); // transform around the fruit's center, or it would shrink off to the side
       ctx.rotate(tiltOf(fruit)); // tilt first, then squash: the squash direction tilts with the body
-      ctx.scale(sx, sy);
+      const pulse = pulseScale(fruit); // Homework: the cherry swells and shrinks when about to explode
+      ctx.scale(sx * pulse, sy * pulse);
       ctx.translate(-fruit.x, -fruit.y);
     }
     drawFruit(ctx, fruit, blender);

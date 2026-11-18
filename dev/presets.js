@@ -15,6 +15,7 @@ import { SQUASH } from '../src/squash.js';
 import { STRETCH } from '../src/stretch.js';
 import { FACE } from '../src/face.js';
 import { WOBBLE } from '../src/wobble.js';
+import { CHERRY } from '../src/cherry.js';
 
 // weak and over only list the values to change. If a lesson has several tuning objects, register one entry for each (same lesson).
 const LESSONS = [
@@ -87,6 +88,12 @@ const LESSONS = [
     params: WOBBLE,
     weak: { sway: 0.02, spin: 2 },
     over: { sway: 0.6, swayRate: 20, spin: 30, settle: 2 }, // like a drunk, spinning nonstop
+  },
+  {
+    lesson: 3, // Homework: the cherry swells and shrinks before it explodes
+    params: CHERRY,
+    weak: { pulse: 0.03 },
+    over: { pulse: 0.7, slowRate: 30, fastRate: 120 }, // swells like a balloon, shakes too fast to see
   },
 ];
 
