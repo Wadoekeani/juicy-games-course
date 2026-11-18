@@ -177,8 +177,9 @@ function spriteFor(type) {
   return sprites[type.name];
 }
 
-export function drawFruitShadow(ctx, fruit) {
-  const rx = 0.92 * fruit.radius;
+// scale: shadow scale (changes when a fruit falls or the boss jumps, normally 1)
+export function drawFruitShadow(ctx, fruit, scale = 1) {
+  const rx = 0.92 * fruit.radius * scale;
   ctx.beginPath();
   ctx.ellipse(fruit.x, fruit.y + 0.8 * fruit.radius, rx, rx * 0.36, 0, 0, TAU);
   ctx.fillStyle = 'rgba(42, 20, 56, 0.17)';

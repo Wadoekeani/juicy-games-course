@@ -20,6 +20,13 @@ export const EASE = {
   release: 0.2, // how long it takes to spring back to normal size after the windup (added in the tutorial edition, seconds)
   gemAccel: 2600, // acceleration flying toward the blender, units/second² (shipped: 2600)
   gemMaxSpeed: 1500, // gem flight speed limit, units/second (shipped: 1500)
+
+  fallHeight: 640, // how high in the sky a fruit starts when it appears, the fall height is progress² × this number (shipped: 640)
+  shadowStart: 0.25, // on appearing the shadow is only this many times its normal size, growing to 1x on landing (shipped: 0.25)
+  ringFar: 1.7, // how many fruit radii the landing ring starts at (shipped: 1.7)
+  ringNear: 1.0, // how many fruit radii it shrinks to the moment of landing (shipped: 1.0)
+  bossJump: 170, // how high off the ground the boss is at the top of its jump, visuals only, collision unchanged (shipped: 170)
+  bossShadow: 0.3, // how much the shadow shrinks when the boss is at the top (shipped: 0.3)
 };
 
 // -- Easing functions: take a progress t from 0 to 1 and return the "apparent progress" --

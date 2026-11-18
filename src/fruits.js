@@ -9,6 +9,8 @@ import { random, random01, TAU } from './util.js';
 import { drawFruit, drawFruitShadow } from './fruit-art.js';
 import { bossThink, bossDown } from './boss.js';
 import { emit } from './events.js';
+import { juice } from './juice.js';
+import { fruitLift, shadowScale, drawLandingRing } from './fall.js';
 
 export const FRUIT_TYPES = {
   strawberry: { radius: 15, hp: 8, speed: 86, mass: 1, xp: 1, points: 10, gemColor: '#ff3d5e' },
@@ -55,6 +57,8 @@ export function spawnFruit(typeName, x, y, wave, options = {}) {
     wobble: random(0, TAU), // rhythm of the side-to-side snaking while walking, different for each fruit
     wobbleOffset: random(0, 100),
     fallTime: options.fallTime ?? 0.62, // time falling from the sky, during which it can't be hit and doesn't bite
+    fallMax: options.fallTime ?? 0.62, // how long it falls at the start (drawing needs it to compute "how far it has fallen")
+    jump: 0, // boss jump progress 0 to 1, 0 means not jumping (for drawing)
     grace: options.grace ?? 0, // just landed or just finished a bite: it doesn't bite during this time
     hitCooldown: 0, // after being hit by the ball, how long before it can be hit again
     bumpCooldown: 0, // after being bumped by another fruit, how long before it can be bumped again
@@ -374,11 +378,22 @@ export function knockFruitsAway(x, y) {
 }
 
 export function drawFruits(ctx) {
+  // The dry version: fruit still in the sky aren't drawn at all, they just appear with a "pop" on landing.
+  // The easing version: fruit in the sky are drawn too, just lifted up, with a shadow and a landing ring added.
+  const visible = (fruit) => fruit.fallTime <= 0 || juice.ease;
+
   // Draw all the shadows first, so a fruit isn't covered by someone else's shadow
   for (const fruit of fruits) {
-    if (fruit.fallTime <= 0) drawFruitShadow(ctx, fruit);
+    if (visible(fruit)) drawFruitShadow(ctx, fruit, juice.ease ? shadowScale(fruit) : 1);
+  }
+  if (juice.ease) {
+    for (const fruit of fruits) drawLandingRing(ctx, fruit);
   }
   for (const fruit of fruits) {
-    if (fruit.fallTime <= 0) drawFruit(ctx, fruit);
+    if (!visible(fruit)) continue;
+    ctx.save();
+    if (juice.ease) ctx.translate(0, -fruitLift(fruit));
+    drawFruit(ctx, fruit);
+    ctx.restore();
   }
 }

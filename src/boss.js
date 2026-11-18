@@ -69,12 +69,14 @@ export function bossThink(boss, dt) {
     }
   } else if (boss.phase === JUMP) {
     const t = 1 - Math.max(0, boss.phaseTime) / JUMP_TIME;
+    boss.jump = t; // how far along the jump is (only used by drawing to work out the height, see fall.js)
     boss.x = boss.jumpX + (boss.landX - boss.jumpX) * t;
     boss.y = boss.jumpY + (boss.landY - boss.jumpY) * t;
     boss.vx = 0;
     boss.vy = 0;
     if (boss.phaseTime <= 0) {
       boss.air = false;
+      boss.jump = 0;
       boss.phase = REST;
       boss.phaseTime = rage ? 0.8 : 1.3;
       slam(boss);
