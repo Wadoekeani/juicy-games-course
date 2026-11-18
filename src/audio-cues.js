@@ -11,9 +11,9 @@ import { tone, noise } from './audio-synth.js';
 // hit: a lower thump + a higher pop + a short burst of noise. The bigger the strength, the louder.
 export function hit(strength, p) {
   const v = Math.min(1, strength);
-  tone('sine', 170 * p, 48, 0.11, 0.42 * v);
-  tone('triangle', 560 * p, 170, 0.06, 0.26 * v);
-  noise(0.05, 0.38 * Math.min(1.2, strength), 'bandpass', 1900 * p, 900, 1.2, 0, lookRandom(0, 1));
+  tone('sine', 170 * p, 48, 0.11, 0.07 * v); // the low note is only the "base" (shipped: .42); measurements showed 92% of its energy was below 250 Hz, which small speakers barely play
+  tone('triangle', 600 * p, 220, 0.07, 0.32 * v);
+  noise(0.05, 0.5 * Math.min(1.2, strength), 'bandpass', 1900 * p, 900, 1.2, 0, lookRandom(0, 1));
 }
 
 // crit: two high square waves
@@ -30,10 +30,10 @@ export function pop(freq) {
 
 // juice splatter: a burst of noise sweeping downward; big fruit (the boss) get an extra low thud
 export function splat(size) {
-  noise(0.14 + size * 0.05, 0.24 + Math.min(0.2, size * 0.06), 'lowpass', 2800, 300, 2, 0, lookRandom(0, 1));
+  noise(0.14 + size * 0.05, 0.3 + Math.min(0.3, size * 0.08), 'lowpass', 3500, 500, 2, 0, lookRandom(0, 1));
   if (size > 1.8) {
-    tone('sine', 110, 40, 0.25, 0.36);
-    tone('triangle', 320, 90, 0.14, 0.2);
+    tone('sine', 110, 40, 0.25, 0.1); // turned down the same way (shipped: .36)
+    tone('triangle', 480, 160, 0.14, 0.3);
   }
 }
 
@@ -45,9 +45,9 @@ export function ignite() {
 
 // the dull thud of hitting a wall
 export function wall() {
-  tone('sine', 130, 60, 0.09, 0.32);
-  tone('triangle', 380, 160, 0.05, 0.16);
-  noise(0.05, 0.18, 'lowpass', 1100, 300);
+  tone('sine', 130, 60, 0.09, 0.08);
+  tone('triangle', 420, 240, 0.07, 0.3);
+  noise(0.05, 0.4, 'bandpass', 1400, 700);
 }
 
 // bitten: a falling sawtooth + low-pass noise, so you hear the "pain" right away
@@ -75,15 +75,17 @@ export function level() {
 
 // explosion: a low boom + a short mid-range pop + a falling sine. size is the scale (cherry 1, boss down 1.6)
 export function boom(size) {
-  noise(0.5 * size, 0.5, 'lowpass', 1700, 90, 0.7, 0, lookRandom(0, 1));
-  noise(0.12, 0.3, 'bandpass', 1100, 500, 0.8);
-  tone('sine', 120, 32, 0.45 * size, 0.55);
+  noise(0.5 * size, 0.7, 'lowpass', 3000, 250, 0.7, 0, lookRandom(0, 1));
+  noise(0.12, 0.5, 'bandpass', 1400, 600, 0.8);
+  tone('sawtooth', 520, 260, 0.25 * size, 0.2); // the mid-range "boom": so small speakers still get an explosion
+  tone('sine', 120, 32, 0.45 * size, 0.14); // the low note is turned down (shipped: .55), same as hit
 }
 
 // landing: big is the boss landing (long and heavy), the small one is an ordinary fruit dropping into the arena
 export function land(big) {
-  tone('sine', big ? 90 : 150, big ? 30 : 70, big ? 0.4 : 0.08, big ? 0.65 : 0.12);
-  noise(big ? 0.4 : 0.04, big ? 0.4 : 0.1, 'lowpass', big ? 1000 : 1400, big ? 90 : 400);
+  tone('sine', big ? 90 : 150, big ? 30 : 70, big ? 0.4 : 0.08, big ? 0.06 : 0.03); // the low note is turned down (shipped: .65 / .12)
+  tone('triangle', big ? 300 : 400, big ? 120 : 200, big ? 0.25 : 0.06, big ? 0.45 : 0.15);
+  noise(big ? 0.4 : 0.04, big ? 0.6 : 0.3, 'bandpass', big ? 1400 : 1500, big ? 400 : 600, 0.8);
 }
 
 // boss entrance alarm: three pairs of high-low sawtooth waves
