@@ -13,7 +13,7 @@ import { random, random01, TAU } from './util.js';
 
 export const WAVE_LENGTH = 24; // seconds
 const BREATHER = 3.5; // The last few seconds of each wave drop almost no fruit, giving you a breather
-const BOSS_EVERY = 5; // One boss every 5 waves
+export const BOSS_EVERY = 5; // One boss every 5 waves
 const BOSS_ENTRANCE = 1.1; // How long after a boss wave starts the boss drops from the sky
 const BOSS_CLEAR_TIME = 3.2; // How long after the boss goes down until the wave changes
 

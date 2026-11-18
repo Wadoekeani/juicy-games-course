@@ -5,21 +5,25 @@
 import { juice } from './juice.js';
 import { resetUiClock, tickUiClock } from './ui-clock.js';
 import { damageTexts, resetDamageTexts, updateDamageTexts, drawDamageTexts } from './damage-text.js';
+import { callouts, resetCallouts, watchScore, updateCallouts, drawCallouts } from './callout.js';
 
 // Start of a run: reset everything to zero
 export function resetUi() {
   resetUiClock();
   resetDamageTexts();
+  resetCallouts();
 }
 
 // Every simulation step (dt seconds really passed in the game)
 export function stepUi(dt) {
   tickUiClock(dt);
+  watchScore(); // Has the combo or multi-smash crossed a threshold
 }
 
 // Every frame (elapsed seconds really passed, keeps going during hit stop)
 export function updateUi(elapsed) {
   updateDamageTexts(elapsed);
+  updateCallouts(elapsed);
 }
 
 // UI in the world (shakes with the camera): drawn on top of the particles
@@ -30,9 +34,11 @@ export function drawUiWorld(ctx) {
 // UI on the screen layer: drawn on top of the HUD and the level-up screen
 export function drawUiScreen(ctx) {
   if (!juice.ui) return;
+  drawCallouts(ctx);
 }
 
 // Tests and recording tools use this to count how many are on screen right now
 export const uiState = {
   damageTexts,
+  callouts,
 };
