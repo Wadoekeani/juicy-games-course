@@ -1,5 +1,6 @@
 // The three screens drawn over the game: start, level-up pick one of three, results.
 // The dry version: everything appears and disappears directly, with no entrance animation at all.
+// Easing version (juice.ease): the three level-up cards pop up one after another from below.
 
 import { WIDTH, HEIGHT } from './arena.js';
 import { INK, PAPER, PURPLE, BERRY, CITRUS, FONT, BODY_FONT, drawText, drawSprite, heartPath } from './art.js';
@@ -7,6 +8,8 @@ import { takeClick, takeKey } from './input.js';
 import { level } from './upgrades.js';
 import { ballSprite } from './flail.js';
 import { TAU } from './util.js';
+import { juice } from './juice.js';
+import { dealPose } from './ease.js';
 
 const CX = WIDTH / 2;
 const CY = HEIGHT / 2;
@@ -71,10 +74,41 @@ function cardBox(index) {
   return { x: CX - totalWidth / 2 + index * (CARD_WIDTH + CARD_GAP), y: CARD_TOP, width: CARD_WIDTH, height: CARD_HEIGHT };
 }
 
+// How long the level-up screen has been open. The screen is drawn on a canvas, so there are no CSS animations to use,
+// so we keep the time ourselves: the main loop passes in the elapsed time every frame.
+let openTime = 0;
+
+export function openLevelUpScreen() {
+  openTime = 0;
+}
+
+export function updateLevelUpScreen(dt) {
+  openTime += dt;
+}
+
 export function drawLevelUp(ctx, choices) {
   dim(ctx);
   drawText(ctx, 'Level Up!', CX, 190, 58, CITRUS);
-  choices.forEach((upgrade, index) => drawCard(ctx, upgrade, index));
+  choices.forEach((upgrade, index) => {
+    ctx.save();
+    if (juice.ease && !placeCard(ctx, cardBox(index), dealPose(index, openTime))) {
+      ctx.restore();
+      return; // not its turn yet
+    }
+    drawCard(ctx, upgrade, index);
+    ctx.restore();
+  });
+}
+
+// Move the canvas to the card's "current position, angle and size": rotate and scale around the card's center. Returns false if it's invisible and there's nothing to draw
+function placeCard(ctx, box, pose) {
+  if (pose.alpha <= 0) return false;
+  ctx.globalAlpha = pose.alpha;
+  ctx.translate(box.x + box.width / 2, box.y + box.height / 2 + pose.y);
+  ctx.rotate(pose.rotate);
+  ctx.scale(pose.scale, pose.scale);
+  ctx.translate(-(box.x + box.width / 2), -(box.y + box.height / 2));
+  return true;
 }
 
 function drawCard(ctx, upgrade, index) {

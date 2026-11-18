@@ -27,7 +27,27 @@ export const EASE = {
   ringNear: 1.0, // how many fruit radii it shrinks to the moment of landing (shipped: 1.0)
   bossJump: 170, // how high off the ground the boss is at the top of its jump, visuals only, collision unchanged (shipped: 170)
   bossShadow: 0.3, // how much the shadow shrinks when the boss is at the top (shipped: 0.3)
+
+  dealTime: 0.42, // how long one card takes to come in, seconds (shipped: 0.42)
+  dealGap: 0.07, // how much later cards 2 and 3 start than the one before, seconds (shipped: 0.07)
+  dealRise: 60, // how far below its place a card starts before rising, units (shipped: 60)
+  dealTilt: 8, // how many degrees a card is tilted at the start (shipped: 8)
+  dealScale: 0.7, // how many times its size a card starts at (shipped: 0.7)
+  dealOvershoot: 1.70158, // overshoot strength, bigger overshoots more (the standard easeOutBack value)
 };
+
+// How far along card number index is in coming in: returns { y, rotate, scale, alpha } (relative to where it finally rests)
+// time is "how long the level-up screen has been open". Before it's this card's turn, alpha is 0 and it's invisible.
+export function dealPose(index, time) {
+  const progress = Math.min(1, Math.max(0, (time - index * EASE.dealGap) / EASE.dealTime));
+  const left = 1 - easeOutBack(progress, EASE.dealOvershoot); // 1 is just started, 0 is in place; it goes negative on overshoot
+  return {
+    y: EASE.dealRise * left,
+    rotate: ((EASE.dealTilt * Math.PI) / 180) * left,
+    scale: 1 - (1 - EASE.dealScale) * left,
+    alpha: Math.min(1, Math.max(0, 1 - left)),
+  };
+}
 
 // -- Easing functions: take a progress t from 0 to 1 and return the "apparent progress" --
 

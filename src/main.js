@@ -16,7 +16,7 @@ import { waves, resetWaves, updateWaves } from './waves.js';
 import { score, resetScore, updateScore, loadBest, saveBest } from './score.js';
 import { resetUpgrades, rollChoices, applyUpgrade } from './upgrades.js';
 import { drawHud } from './hud.js';
-import { drawTitle, titleWantsStart, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
+import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
 
 const STEP = 1 / 120;
@@ -63,6 +63,7 @@ function openLevelUp() {
     heal(1); // all six cards are maxed out, so a level up heals one heart instead
     return;
   }
+  openLevelUpScreen();
   state = 'levelUp';
 }
 
@@ -95,6 +96,7 @@ function frame(now) {
 
   if (state === 'title' && titleWantsStart()) startRun();
   else if (state === 'levelUp') {
+    updateLevelUpScreen(elapsed);
     const picked = pickCard(choices);
     if (picked) chooseUpgrade(picked);
   } else if (state === 'over' && gameOverWantsRestart()) startRun();
