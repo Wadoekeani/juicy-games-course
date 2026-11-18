@@ -21,6 +21,7 @@ import { HITSTOP } from '../src/hitstop.js';
 import { PARTICLES } from '../src/particles.js';
 import { STAINS } from '../src/stains.js';
 import { TRAIL } from '../src/trail.js';
+import { BLAST } from '../src/blast.js';
 
 // weak and over only list the values to change. If a lesson has several tuning objects, register one entry for each (same lesson).
 const LESSONS = [
@@ -135,6 +136,12 @@ const LESSONS = [
     params: TRAIL,
     weak: { sparkSpeed: 60, sparkRadius: [2, 4.5], points: 3, alpha: 0.1, hotAlpha: 0.15, width: 0.5, glowAlpha: 0.05, sparkRate: 3, igniteSparks: 0 },
     over: { points: 60, alpha: 0.9, hotAlpha: 1, width: 4, glowAlpha: 0.9, glowRadius: 5, sparkRate: 400, sparkRadius: [4, 9], igniteSparks: 120 }, // drags a comet tail, sparks never stop
+  },
+  {
+    lesson: 6, // Homework: scorch mark and rings for the cherry explosion
+    params: BLAST,
+    weak: { scorchRadius: 20, rings: [{ from: 14, to: 40, life: 0.15, width: 2, color: '#fff7ea' }] },
+    over: { scorchRadius: 130, rings: [{ from: 14, to: 600, life: 0.9, width: 40, color: '#fff7ea' }, { from: 10, to: 400, life: 0.7, width: 24, color: '#ff9420' }] }, // rings fill the whole screen
   },
 ];
 

@@ -20,6 +20,9 @@ export const STAINS = {
   streakLength: [0.9, 3.6], // Droplets stretched along the knockback direction: distance from the center, in multiples of the size (shipped: .9-3.6)
   streakSpread: 0.38, // Max angle droplets stray from the knockback direction, in radians (shipped: .38)
   glossAlpha: 0.22, // Opacity of the highlight on each puddle (shipped: .22)
+  scorchColor: '#2a1438', // Homework: scorch mark color for the cherry explosion, the dark plum purple used for outlines (added in the tutorial edition)
+  scorchAlpha: 0.4, // Scorch mark opacity (added in the tutorial edition; at 0.5 scorch marks covered 25% of the floor by minute 4, toned down after measuring)
+  scorchBlobs: 9, // How many circles make up a scorch mark, so the edge looks ragged (added in the tutorial edition)
 };
 
 let canvas = null;
@@ -118,6 +121,26 @@ export function splatFruit(fruit, colors, dir) {
   for (let i = 0; i < STAINS.bossExtra; i++) {
     splat(fruit.x + lookRandom(-fruit.radius, fruit.radius), fruit.y + lookRandom(-fruit.radius, fruit.radius), color(), size * 0.72, dir);
   }
+}
+
+// Homework: scorch mark. A dark mark much bigger than the juice, blacker in the middle, ragged at the edge
+export function scorch(x, y, radius) {
+  if (!juice.particles) return;
+  ensureCanvas();
+  brush.fillStyle = STAINS.scorchColor;
+  brush.globalAlpha = STAINS.scorchAlpha;
+  brush.beginPath();
+  for (let i = 0; i < STAINS.scorchBlobs; i++) {
+    const angle = lookRandom(0, TAU);
+    const distance = radius * lookRandom(0, 0.7);
+    addCircle(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, radius * lookRandom(0.25, 0.55)); // irregular circles piled up inside the scorch
+  }
+  brush.fill();
+  brush.globalAlpha = STAINS.scorchAlpha * 0.8;
+  brush.beginPath();
+  brush.arc(x, y, radius * 0.35, 0, TAU); // One more dark layer right at the center
+  brush.fill();
+  brush.globalAlpha = 1;
 }
 
 // Drawn above the floor, below the fruit

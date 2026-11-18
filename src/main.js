@@ -22,6 +22,7 @@ import { updateCherryPulse } from './cherry.js';
 import { camera, resetCamera, updateCamera, updateCameraClock, beginCamera, endCamera } from './camera.js';
 import { hitstop, resetHitstop, updateHitstop, updateHitFlash, drawScreenFlash, HITSTOP } from './hitstop.js';
 import { updateTrail, drawTrail } from './trail.js';
+import { resetBlast, updateBlast, drawBlast } from './blast.js';
 import { resetStains, drawStains } from './stains.js';
 import { resetParticles, updateParticles, drawParticles, particles } from './particles.js';
 import { drawHud } from './hud.js';
@@ -50,6 +51,7 @@ function startRun() {
   resetHitstop();
   resetParticles();
   resetStains();
+  resetBlast();
   fruits.length = 0;
   gems.length = 0;
   state = 'playing';
@@ -68,6 +70,7 @@ function step(dt) {
   updateGems(dt);
   updateTrail(dt);
   updateParticles(dt); // particles are things in the world: they use simulation time and hang in mid-air during hit stop
+  updateBlast(dt);
   updateScore(dt);
   updateCameraClock(dt); // the camera counts "how many smashed within 0.3 s", so it uses simulation time
 
@@ -171,6 +174,7 @@ function draw() {
     drawBlender(ctx);
   }
   drawParticles(ctx);
+  drawBlast(ctx); // Homework: the shockwave ring of the cherry explosion
   endCamera(ctx);
   drawHud(ctx);
   if (state === 'levelUp') drawLevelUp(ctx, choices);
