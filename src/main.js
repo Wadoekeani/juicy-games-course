@@ -20,6 +20,7 @@ import { updateStretch } from './stretch.js';
 import { updateWobble } from './wobble.js';
 import { updateCherryPulse } from './cherry.js';
 import { camera, resetCamera, updateCamera, updateCameraClock, beginCamera, endCamera } from './camera.js';
+import { hitstop, resetHitstop, updateHitstop } from './hitstop.js';
 import { drawHud } from './hud.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -42,6 +43,7 @@ function startRun() {
   resetBlender();
   resetFlail();
   resetCamera();
+  resetHitstop();
   fruits.length = 0;
   gems.length = 0;
   state = 'playing';
@@ -105,6 +107,7 @@ function frame(now) {
   const elapsed = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
   updateCamera(elapsed); // screen layer: it uses real time and keeps draining even while the game is paused (level-up card pick)
+  const timeScale = updateHitstop(elapsed); // hit stop 0, slow motion 0.3, normal 1: only the time fed to the simulation gets multiplied by it
 
   if (state === 'title' && titleWantsStart()) startRun();
   else if (state === 'levelUp') {
@@ -116,7 +119,7 @@ function frame(now) {
   if (state === 'playing' && takeKey() === 'KeyV') vacuumGems(); // Lesson 2 homework: press V to vacuum everything
 
   if (state === 'playing') {
-    accumulator += elapsed;
+    accumulator += elapsed * timeScale; // hit stop = nothing is added to the accumulator during this time, so the simulation doesn't run a single step; step() itself doesn't know
     let steps = 0;
     while (accumulator >= STEP && state === 'playing') {
       step(STEP);
@@ -173,6 +176,7 @@ window.game = {
   score,
   juice,
   camera,
+  hitstop,
   get choices() {
     return choices;
   },

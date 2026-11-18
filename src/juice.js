@@ -6,4 +6,5 @@ export const juice = {
   ease: true, // Lesson 2 easing
   squash: true, // Lesson 3 squash, stretch and faces
   camera: true, // Lesson 4 screen shake and camera
+  hitstop: true, // Lesson 5 hit stop and white flash
 };
