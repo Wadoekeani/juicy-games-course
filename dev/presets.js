@@ -30,6 +30,9 @@ import { CALLOUT, BANNER } from '../src/callout.js';
 import { HUDFX } from '../src/hud-fx.js';
 import { LEVELUP_FX } from '../src/levelup-fx.js';
 import { CONFETTI } from '../src/confetti.js';
+import { TELEGRAPH } from '../src/warn-look.js';
+import { BUDGET } from '../src/budget.js';
+import { LOWHP } from '../src/lowhp.js';
 
 // weak and over only list the values to change. If a lesson has several tuning objects, register one entry for each (same lesson).
 const LESSONS = [
@@ -208,6 +211,28 @@ const LESSONS = [
     params: CONFETTI,
     weak: { levelUpCount: 2, recordCount: 4 },
     over: { levelUpCount: 300, recordCount: 600, max: 1500, fallSpeed: [50, 150], life: [4, 6], width: [14, 30], height: [8, 16] }, // so much confetti it covers the cards
+  },
+  {
+    lesson: 9, // readability: bite telegraph, boss landing spot, cherry fuse, red line when bitten (biteWindup, bossRing and cherryRing are gameplay numbers, don't tune them)
+    params: TELEGRAPH,
+    // weak: barely visible: not very red, barely swells, a faint ring, a tiny exclamation mark, the red line flashes and is gone. The player still can't tell who bit them
+    weak: { biteGrow: 0.03, biteShake: 0, redFrom: 0.05, redGain: 0.1, ringExtra: 4, ringBase: 0.02, ringFill: 0.1, ringLine: 1, markSize: 0.5, cherryAlpha: [0.02, 0.01], lineLife: 0.08, lineWidth: 2 },
+    // over: everything is shouting: glowing red, shaking hard, big thick rings, a huge exclamation mark, a thick red line that stays. With this much danger, nothing is "the most dangerous"
+    over: { biteGrow: 0.6, biteShake: 8, redFrom: 0.8, redGain: 0.2, redPulse: 80, ringExtra: 40, ringBase: 0.35, ringFill: 0.9, ringLine: 8, markSize: 2.5, markPulse: 60, cherryAlpha: [0.4, 0.3], flashHz: 24, lineLife: 1.2, lineWidth: 22 },
+  },
+  {
+    lesson: 9, // readability: effect budget
+    params: BUDGET,
+    // weak: the budget is too tight, even with only 20 fruit on the field each sprays only 6 drops
+    weak: { dropsFew: 6, dropsMany: 1 },
+    // over: no budget, so with 200 fruit on the field each still sprays a full 11 drops (the 650 particle cap is used up instantly)
+    over: { dropsMany: 11 },
+  },
+  {
+    lesson: 9, // readability: low-health vignette and heartbeat
+    params: LOWHP,
+    weak: { alpha: 0.05, pulse: 0, heartGrow: 0.05, heartLift: 0 },
+    over: { alpha: 0.6, pulse: 0.3, rate: 14, inner: 0.2, heartGrow: 0.8, heartLift: 8 },
   },
 ];
 
