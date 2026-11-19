@@ -41,6 +41,7 @@ Add `?seed=123` to the URL and every run will have exactly the same fruit.
 ## Fonts
 
 Bagel Fat One and Nunito in `fonts/` are both under the SIL Open Font License 1.1; the full license text is in the same folder.
+The Chinese font is jf open Huninn 2.1 (`jf-openhuninn-2.1.ttf`, SIL OFL 1.1, the Chinese glyphs derive from Kosugi Maru). The original file is unmodified, and its full license text `OFL-jf-openhuninn.txt` is also in `fonts/`. The game no longer depends on system fonts such as PingFang.
 
 ## Progress by lesson
 

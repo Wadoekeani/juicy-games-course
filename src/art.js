@@ -10,8 +10,17 @@ export const BERRY = '#ff3d5e';
 export const CITRUS = '#ffc41f';
 export const LEAF = '#3fbf4f';
 
-export const FONT = '"Bagel Fat One", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
-export const BODY_FONT = '"Nunito", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+// Chinese text always uses jf open Huninn (SIL OFL 1.1), not a system font; digits and Latin letters still use Bagel Fat One / Nunito.
+export const FONT = '"Bagel Fat One", "jf-openhuninn", sans-serif';
+export const BODY_FONT = '"Nunito", "jf-openhuninn", sans-serif';
+
+// Wait for the font to load before the run starts: canvas draws with a fallback font until it arrives, so two recordings would differ.
+// Every other module imports this file, so the game loop won't start until it has loaded.
+await Promise.all([
+  document.fonts.load('20px "Bagel Fat One"'),
+  document.fonts.load('900 20px "Nunito"'),
+  document.fonts.load('20px "jf-openhuninn"', 'Aa'),
+]);
 
 // Outline width scales with size, but has a floor and a ceiling: small fruit don't get outlines too thin to see, and big fruit don't end up looking like cartoon stickers.
 export function outlineWidth(radius) {
