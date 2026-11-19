@@ -28,7 +28,7 @@ import { resetStains, drawStains } from './stains.js';
 import { resetParticles, updateParticles, drawParticles, particles } from './particles.js';
 import { startAudio, playStart, updateWhoosh } from './audio.js';
 import { drawHud } from './hud.js';
-import { resetReadable, updateReadable, drawReadableGround, drawReadableWorld } from './readable.js';
+import { resetReadable, updateReadable, drawReadableGround, drawReadableWorld, drawReadableScreen } from './readable.js';
 import { settings, setSettingsContext, settingsHoldsFrame } from './settings.js';
 import { drawSettings } from './settings-ui.js';
 import { resetUi, stepUi, updateUi, drawUiWorld, drawUiScreen, uiState } from './ui.js';
@@ -215,6 +215,7 @@ function draw() {
   drawReadableWorld(ctx, fruits); // exclamation marks, red bite lines
   drawUiWorld(ctx); // damage numbers
   endCamera(ctx);
+  drawReadableScreen(ctx); // low health red glow: drawn under the HUD
   drawHud(ctx);
   if (state === 'levelUp') drawLevelUp(ctx, choices);
   if (state === 'over') drawGameOver(ctx, result);

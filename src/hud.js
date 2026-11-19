@@ -10,6 +10,7 @@ import { BOSS_NAME } from './boss.js';
 import { INK, PAPER, BERRY, CITRUS, FONT, drawText, heartPath, starPath } from './art.js';
 import { WIDTH } from './arena.js';
 import { TAU } from './util.js';
+import { heartbeat, LOWHP } from './lowhp.js';
 import { HUDFX, shownScore, bumpOf, comboWobble, comboRainbow, xpView, drawXpGlow, drawBadgeRing, isBreaking, drawBrokenHeart } from './hud-fx.js';
 
 const U = 1.125; // base unit of the UI
@@ -127,10 +128,12 @@ function drawHearts(ctx) {
   for (let i = 0; i < stats.maxHp; i++) {
     const x = LEFT + 14 * U + i * 28 * U;
     const full = i < blender.hp;
-    const jump = full && i === blender.hp - 1 ? 1 + bumpOf('heart') * HUDFX.heartBump : 1; // the last heart bumps when hurt or healed
-    const size = 11 * U * jump;
+    const last = full && i === blender.hp - 1;
+    const jump = last ? 1 + bumpOf('heart') * HUDFX.heartBump : 1; // the last heart bumps when hurt or healed
+    const beat = last ? heartbeat() : 0; // Lesson 9: with only the last heart left, it grows and jumps up with the heartbeat
+    const size = 11 * U * jump * (1 + LOWHP.heartGrow * beat);
     ctx.beginPath();
-    heartPath(ctx, x, y, size);
+    heartPath(ctx, x, y - LOWHP.heartLift * beat * U, size);
     ctx.fillStyle = full ? BERRY : 'rgba(42, 20, 56, 0.35)';
     ctx.fill();
     ctx.lineWidth = 3;
