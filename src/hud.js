@@ -10,6 +10,7 @@ import { BOSS_NAME } from './boss.js';
 import { INK, PAPER, BERRY, CITRUS, FONT, drawText, heartPath, starPath } from './art.js';
 import { WIDTH } from './arena.js';
 import { TAU } from './util.js';
+import { friendlyColor } from './warn-look.js';
 import { heartbeat, LOWHP } from './lowhp.js';
 import { HUDFX, shownScore, bumpOf, comboWobble, comboRainbow, xpView, drawXpGlow, drawBadgeRing, isBreaking, drawBrokenHeart } from './hud-fx.js';
 
@@ -95,7 +96,7 @@ function drawCardsIcon(ctx, x, y, scale) {
     if (rotation === 0) {
       ctx.beginPath();
       starPath(ctx, 0, 1, 5, 6.5, 2.8, -Math.PI / 2);
-      ctx.fillStyle = BERRY;
+      ctx.fillStyle = friendlyColor(BERRY); // drawing a level-up card is good news, so no danger red
       ctx.fill();
     }
     ctx.restore();

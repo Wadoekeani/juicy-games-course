@@ -13,6 +13,7 @@ import { juice } from './juice.js';
 import { dealPose, easeOutBack } from './ease.js';
 import { openPose, levelUpExit, beginExit, exitPose, exitDim } from './levelup-fx.js';
 import { burstConfetti, CONFETTI } from './confetti.js';
+import { friendlyColor } from './warn-look.js';
 
 const CX = WIDTH / 2;
 const CY = HEIGHT / 2;
@@ -205,7 +206,7 @@ function drawCard(ctx, upgrade, index) {
 function drawNewTag(ctx, x, y) {
   ctx.beginPath();
   ctx.roundRect(x - 15, y - 10, 30, 20, 10);
-  ctx.fillStyle = BERRY;
+  ctx.fillStyle = friendlyColor(BERRY); // a new card is good news, so no danger red
   ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = INK;
@@ -326,7 +327,7 @@ export function drawGameOver(ctx, result) {
   ctx.stroke();
 
   drawText(ctx, 'Squeezed Dry!', CX, PANEL.y + 52, 44, CITRUS);
-  if (result.newBest) drawText(ctx, 'New Best!', CX + 170, PANEL.y + 98, 20, BERRY);
+  if (result.newBest) drawText(ctx, 'New Best!', CX + 170, PANEL.y + 98, 20, friendlyColor(BERRY)); // a new best is good news, so no danger red
   drawText(ctx, String(result.points), CX, PANEL.y + 126, 72, PAPER);
 
   const rows = [

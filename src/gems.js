@@ -9,6 +9,7 @@ import { emit } from './events.js';
 import { juice } from './juice.js';
 import { EASE, easeOutCubic, easeInOutQuad } from './ease.js';
 import { fxRandom, clamp, TAU } from './util.js';
+import { friendlyColor } from './warn-look.js';
 
 export const gems = [];
 
@@ -130,7 +131,7 @@ export function drawGems(ctx) {
     ctx.translate(gem.x, gem.y - lift);
     ctx.scale(scale, scale);
     if (gem.kind === 'heart') drawHeart(ctx);
-    else drawDiamond(ctx, gem.color);
+    else drawDiamond(ctx, friendlyColor(gem.color)); // Lesson 9: the red gems of strawberries, cherries and melon slices change to orange, red is only for danger
     ctx.restore();
   }
 }
