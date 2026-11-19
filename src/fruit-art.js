@@ -4,6 +4,7 @@ import { INK, LEAF, BERRY, makeSprite, drawSprite, roundBody, circlePath, starPa
 import { TAU } from './util.js';
 import { juice } from './juice.js';
 import { pupilOffset, isKnockedOut, drawKnockedOutEyes } from './face.js';
+import { TELEGRAPH, warnClock, biteProgress, fuseIsWhite } from './warn-look.js';
 import { flashEnabled } from './settings.js';
 
 function strawberry(ctx, r) {
@@ -196,6 +197,33 @@ function whiteSpriteFor(type) {
   return whiteSprites[type.name];
 }
 
+// All-red silhouette: same as the white silhouette, only the color is the red of danger. Laid over the fruit during the bite windup
+const redSprites = {};
+
+function redSpriteFor(type) {
+  if (!redSprites[type.name]) {
+    const look = LOOKS[type.name];
+    const r = type.radius;
+    redSprites[type.name] = makeSprite(look.width * r, look.height * r, (ctx) => {
+      look.draw(ctx, r);
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = '#ff2d4f';
+      ctx.fillRect(-look.width * r, -look.height * r, look.width * r * 2, look.height * r * 2);
+    });
+  }
+  return redSprites[type.name];
+}
+
+// Bite windup: the closer to biting, the redder it gets, and it flashes (shipped: 08_render.js:146)
+function drawBiteRed(ctx, fruit) {
+  const k = biteProgress(fruit);
+  if (k === 0) return;
+  const alpha = Math.min(0.9, TELEGRAPH.redFrom + TELEGRAPH.redGain * k) * (flashEnabled() ? 0.7 + 0.3 * Math.sin(warnClock.time * TELEGRAPH.redPulse) : 0.85);
+  ctx.globalAlpha = alpha;
+  drawSprite(ctx, redSpriteFor(fruit.type), fruit.x, fruit.y);
+  ctx.globalAlpha = 1;
+}
+
 // scale: shadow scale (changes when a fruit falls or the boss jumps, normally 1)
 export function drawFruitShadow(ctx, fruit, scale = 1) {
   const rx = 0.92 * fruit.radius * scale;
@@ -208,11 +236,12 @@ export function drawFruitShadow(ctx, fruit, scale = 1) {
 // lookAt: who the pupils stare at (the blender)
 export function drawFruit(ctx, fruit, lookAt) {
   const hitWhite = juice.hitstop && fruit.flash > 0 && flashEnabled(); // the player can turn off the white flash in the settings panel
-  if (hitWhite) {
+  if (hitWhite || fuseIsWhite(fruit)) {
     drawSprite(ctx, whiteSpriteFor(fruit.type), fruit.x, fruit.y); // the frames when it's hit, or the white frames of the fuse's red-white flashing: the whole fruit is white, no face drawn
     return;
   }
   drawSprite(ctx, spriteFor(fruit.type), fruit.x, fruit.y);
+  drawBiteRed(ctx, fruit);
   drawFace(ctx, fruit, lookAt);
 }
 

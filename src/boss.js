@@ -18,7 +18,7 @@ const RAGE_HP = 0.5; // below half health it goes into a rage: every action gets
 
 // four states
 const CHASE = 0; // chase you
-const WARN = 1; // stand still, and remember where you are standing now
+export const WARN = 1; // stand still, and remember where you are standing now
 const JUMP = 2; // slide in a straight line to the spot just remembered, takes no damage in the air
 const REST = 3; // catch its breath after landing
 

@@ -28,6 +28,7 @@ import { resetStains, drawStains } from './stains.js';
 import { resetParticles, updateParticles, drawParticles, particles } from './particles.js';
 import { startAudio, playStart, updateWhoosh } from './audio.js';
 import { drawHud } from './hud.js';
+import { resetReadable, updateReadable, drawReadableGround, drawReadableWorld } from './readable.js';
 import { settings, setSettingsContext, settingsHoldsFrame } from './settings.js';
 import { drawSettings } from './settings-ui.js';
 import { resetUi, stepUi, updateUi, drawUiWorld, drawUiScreen, uiState } from './ui.js';
@@ -58,6 +59,7 @@ function startRun() {
   resetStains();
   resetBlast();
   resetUi();
+  resetReadable();
   fruits.length = 0;
   gems.length = 0;
   state = 'playing';
@@ -143,6 +145,7 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
+  updateReadable(elapsed); // telegraph blinking and red line fading: screen layer, uses real time
   updateUi(elapsed); // the UI is a screen layer: it uses real time and keeps moving during hit stop
   updateCamera(elapsed); // screen layer: it uses real time and keeps draining even while the game is paused (level-up card pick)
   const timeScale = updateHitstop(elapsed); // hit stop 0, slow motion 0.3, normal 1: only the time fed to the simulation gets multiplied by it
@@ -200,6 +203,7 @@ function draw() {
   drawArena(ctx);
   drawStains(ctx); // juice on the ground: stuck to the floor, below everything
   drawGems(ctx);
+  drawReadableGround(ctx, fruits); // Lesson 9: the red circles for bite telegraphs, boss landing spots and cherry fuses, stuck to the ground, below the fruit
   drawFruits(ctx);
   if (state !== 'over') {
     drawTrail(ctx); // the trail goes under the chain and the ball
@@ -208,6 +212,7 @@ function draw() {
   }
   drawParticles(ctx);
   drawBlast(ctx); // Homework: the shockwave ring of the cherry explosion
+  drawReadableWorld(ctx, fruits); // exclamation marks, red bite lines
   drawUiWorld(ctx); // damage numbers
   endCamera(ctx);
   drawHud(ctx);

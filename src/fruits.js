@@ -14,6 +14,7 @@ import { fruitLift, shadowScale, drawLandingRing } from './fall.js';
 import { squashScale } from './squash.js';
 import { tiltOf } from './wobble.js';
 import { pulseScale } from './cherry.js';
+import { applyBiteTransform } from './warn-look.js';
 
 export const FRUIT_TYPES = {
   strawberry: { radius: 15, hp: 8, speed: 86, mass: 1, xp: 1, points: 10, gemColor: '#ff3d5e' },
@@ -414,6 +415,7 @@ export function drawFruits(ctx) {
       ctx.scale(sx * pulse, sy * pulse);
       ctx.translate(-fruit.x, -fruit.y);
     }
+    applyBiteTransform(ctx, fruit); // Lesson 9: swells and shakes when getting ready to bite
     drawFruit(ctx, fruit, blender);
     ctx.restore();
   }
