@@ -9,6 +9,7 @@ import { juice } from './juice.js';
 import { stain, splatFruit } from './stains.js';
 import { drawParticle } from './particle-art.js';
 import { lookRandom, TAU } from './util.js';
+import { effectScale, standardDrops } from './budget.js';
 
 // -- Tuning: one value per line; (shipped: X) is the value in the shipped game --
 export const PARTICLES = {
@@ -83,8 +84,22 @@ function killDirection(fruit) {
   return { x: Math.cos(angle), y: Math.sin(angle) };
 }
 
+// How many drops this fruit sprays. Lesson 9: the more fruit on the field, the fewer drops (budget.js); with it off, it's the original formula
+function dropCount(size) {
+  const base = PARTICLES.dropBase + size * PARTICLES.dropPerSize;
+  if (!juice.readable) return Math.min(PARTICLES.dropMax, Math.floor(base));
+  const bySize = base / (PARTICLES.dropBase + PARTICLES.dropPerSize); // strawberry 1, bigger fruit a bit more
+  return Math.min(PARTICLES.dropMax, Math.max(1, Math.round(standardDrops() * bySize)));
+}
+
+// Chunks shrink too: keep at least 1, otherwise big scenes show no chunks at all
+function chunkCount(size) {
+  const count = Math.min(PARTICLES.chunkMax, Math.floor(PARTICLES.chunkBase + size * PARTICLES.chunkPerSize));
+  return juice.readable ? Math.max(1, Math.round(count * effectScale())) : count;
+}
+
 function sprayDrops(x, y, colors, size, dir) {
-  const count = Math.min(PARTICLES.dropMax, Math.floor(PARTICLES.dropBase + size * PARTICLES.dropPerSize));
+  const count = dropCount(size);
   const speed = PARTICLES.dropSpeed + size * PARTICLES.dropSpeedPerSize;
   for (let i = 0; i < count; i++) {
     const angle = lookRandom(0, TAU);
@@ -100,7 +115,7 @@ function sprayDrops(x, y, colors, size, dir) {
 }
 
 function sprayChunks(x, y, colors, size, dir) {
-  const count = Math.min(PARTICLES.chunkMax, Math.floor(PARTICLES.chunkBase + size * PARTICLES.chunkPerSize));
+  const count = chunkCount(size);
   const speed = PARTICLES.chunkSpeed + size * PARTICLES.chunkSpeedPerSize;
   for (let i = 0; i < count; i++) {
     const angle = lookRandom(0, TAU);
