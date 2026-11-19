@@ -28,6 +28,8 @@ import { resetStains, drawStains } from './stains.js';
 import { resetParticles, updateParticles, drawParticles, particles } from './particles.js';
 import { startAudio, playStart, updateWhoosh } from './audio.js';
 import { drawHud } from './hud.js';
+import { settings, setSettingsContext, settingsHoldsFrame } from './settings.js';
+import { drawSettings } from './settings-ui.js';
 import { resetUi, stepUi, updateUi, drawUiWorld, drawUiScreen, uiState } from './ui.js';
 import { drawTitle, titleWantsStart, openLevelUpScreen, updateLevelUpScreen, drawLevelUp, pickCard, startLevelUpExit, drawGameOver, gameOverWantsRestart } from './screens.js';
 import './debug/monitor.js';
@@ -132,6 +134,15 @@ let lastTime = performance.now();
 function frame(now) {
   const elapsed = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
   lastTime = now;
+  setSettingsContext(state);
+  if (settingsHoldsFrame()) {
+    // Settings panel open: the whole game pauses (simulation and frame clock both stop), only redraw. The click that closes the panel is also eaten here, so it doesn't start the game by accident
+    accumulator = 0;
+    draw();
+    clearInput();
+    requestAnimationFrame(frame);
+    return;
+  }
   updateUi(elapsed); // the UI is a screen layer: it uses real time and keeps moving during hit stop
   updateCamera(elapsed); // screen layer: it uses real time and keeps draining even while the game is paused (level-up card pick)
   const timeScale = updateHitstop(elapsed); // hit stop 0, slow motion 0.3, normal 1: only the time fed to the simulation gets multiplied by it
@@ -182,6 +193,7 @@ function draw() {
   if (state === 'title') {
     drawArena(ctx);
     drawTitle(ctx);
+    drawSettings(ctx); // the gear in the top right (draws the panel if it's open)
     return;
   }
   beginCamera(ctx); // only "the world" shakes with the camera, the HUD and screens drawn below don't shake
@@ -203,6 +215,7 @@ function draw() {
   if (state === 'over') drawGameOver(ctx, result);
   drawUiScreen(ctx); // callouts, banners, confetti: on top of the HUD and the screens
   drawScreenFlash(ctx); // topmost: flashes a color over the whole screen
+  drawSettings(ctx); // settings panel: really on top
 }
 
 requestAnimationFrame(frame);
@@ -220,6 +233,7 @@ window.game = {
   waves,
   score,
   juice,
+  settings,
   ui: uiState,
   camera,
   hitstop,

@@ -14,6 +14,7 @@ import { on } from './events.js';
 import { juice } from './juice.js';
 import { WIDTH, HEIGHT } from './arena.js';
 import { clamp } from './util.js';
+import { flashEnabled } from './settings.js';
 
 // -- Tuning: one value per line; (shipped: X) is the value in the shipped game --
 export const HITSTOP = {
@@ -112,7 +113,7 @@ export function updateHitFlash(dt) {
 
 // Cover the whole screen with a color, drawn on top (it covers the HUD too)
 export function drawScreenFlash(ctx) {
-  if (!juice.hitstop || hitstop.flash <= 0) return;
+  if (!juice.hitstop || hitstop.flash <= 0 || !flashEnabled()) return; // players can turn flashes off in the settings panel
   ctx.globalAlpha = Math.min(HITSTOP.flashMax, hitstop.flash);
   ctx.fillStyle = hitstop.flashColor;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -121,7 +122,7 @@ export function drawScreenFlash(ctx) {
 
 // Whether to make the blender translucent while invincible: use the blender's own frame clock (it follows the simulation step), so the blinking freezes during hit stop too
 export function isBlinking(blender) {
-  return juice.hitstop && blender.invincible > 0 && Math.floor(blender.clock * HITSTOP.invincibleBlink) % 2 === 0;
+  return juice.hitstop && blender.invincible > 0 && (!flashEnabled() || Math.floor(blender.clock * HITSTOP.invincibleBlink) % 2 === 0);
 }
 
 // -- Listening for events --

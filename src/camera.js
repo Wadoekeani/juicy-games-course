@@ -13,6 +13,7 @@ import { juice } from './juice.js';
 import { on } from './events.js';
 import { WIDTH, HEIGHT } from './arena.js';
 import { clamp } from './util.js';
+import { shakeScale } from './settings.js';
 
 // -- Tuning: one value per line; (shipped: X) is the value in the shipped game --
 export const CAMERA = {
@@ -113,9 +114,10 @@ export function updateCamera(elapsed) {
   const back = Math.exp(-CAMERA.kickDecay * elapsed); // the push decays back to center: fast at first, then easing in
   camera.kickX *= back;
   camera.kickY *= back;
-  camera.x = (Math.sin(t * 91) + Math.sin(t * 57.3)) * CAMERA.shakeOffset * shake + camera.kickX;
-  camera.y = (Math.cos(t * 83) + Math.sin(t * 49.1)) * CAMERA.shakeOffset * shake + camera.kickY;
-  camera.rotation = Math.sin(t * 71) * CAMERA.shakeRotation * shake;
+  const scale = shakeScale(); // the shake strength the player picked in the settings panel, 0 to 1 (Lesson 9)
+  camera.x = ((Math.sin(t * 91) + Math.sin(t * 57.3)) * CAMERA.shakeOffset * shake + camera.kickX) * scale;
+  camera.y = ((Math.cos(t * 83) + Math.sin(t * 49.1)) * CAMERA.shakeOffset * shake + camera.kickY) * scale;
+  camera.rotation = Math.sin(t * 71) * CAMERA.shakeRotation * shake * scale;
 }
 
 // Call before drawing the world: translate and rotate around the screen center. Call endCamera when done drawing

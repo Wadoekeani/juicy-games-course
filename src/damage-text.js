@@ -8,6 +8,7 @@ import { easeOutBack } from './ease.js';
 import { drawText, PAPER } from './art.js';
 import { lookRandom } from './util.js';
 import { uiClock } from './ui-clock.js';
+import { damageNumbersEnabled } from './settings.js';
 
 // -- Tuning: one value per line; (shipped: X) is the value in the shipped game --
 export const DAMAGE_TEXT = {
@@ -84,6 +85,7 @@ export function updateDamageTexts(elapsed) {
 }
 
 export function drawDamageTexts(ctx) {
+  if (!damageNumbersEnabled()) return; // the player can turn the numbers off in the settings panel
   for (const text of texts) {
     const crit = text.critical;
     const value = Math.max(1, Math.round(text.damage));

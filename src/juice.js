@@ -10,4 +10,5 @@ export const juice = {
   particles: true, // Lesson 6 particles and trails
   sound: true, // Lesson 7 sound
   ui: true, // Lesson 8 UI juice: numbers need impact too
+  readable: true, // Lesson 9 restraint and readability: danger must be easy to read (red only for danger), effect budget, settings panel
 };

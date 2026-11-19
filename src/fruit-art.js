@@ -4,6 +4,7 @@ import { INK, LEAF, BERRY, makeSprite, drawSprite, roundBody, circlePath, starPa
 import { TAU } from './util.js';
 import { juice } from './juice.js';
 import { pupilOffset, isKnockedOut, drawKnockedOutEyes } from './face.js';
+import { flashEnabled } from './settings.js';
 
 function strawberry(ctx, r) {
   const body = () => {
@@ -206,8 +207,9 @@ export function drawFruitShadow(ctx, fruit, scale = 1) {
 
 // lookAt: who the pupils stare at (the blender)
 export function drawFruit(ctx, fruit, lookAt) {
-  if (juice.hitstop && fruit.flash > 0) {
-    drawSprite(ctx, whiteSpriteFor(fruit.type), fruit.x, fruit.y); // the frames when it's hit: the whole fruit is white, no face drawn
+  const hitWhite = juice.hitstop && fruit.flash > 0 && flashEnabled(); // the player can turn off the white flash in the settings panel
+  if (hitWhite) {
+    drawSprite(ctx, whiteSpriteFor(fruit.type), fruit.x, fruit.y); // the frames when it's hit, or the white frames of the fuse's red-white flashing: the whole fruit is white, no face drawn
     return;
   }
   drawSprite(ctx, spriteFor(fruit.type), fruit.x, fruit.y);
